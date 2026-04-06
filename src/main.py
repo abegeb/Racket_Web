@@ -3725,6 +3725,122 @@ def main(page: ft.Page):
                 raise
             return func(*args)
 
+    async def _run_visual_simulation_web_cooperative(*, preview_only: bool = False) -> bool:
+        """Web-safe sequence rendering that keeps the event loop responsive.
+
+        Pyodide runs on a single thread, so blocking sleeps can prevent pause
+        button clicks from being processed. This renderer uses cooperative
+        asyncio sleeps and polls `animation_controls["paused"]` continuously.
+        """
+
+        start_epoch = int(animation_controls.get("render_epoch", 0) or 0)
+
+        def _should_cancel() -> bool:
+            if page_mode.get("mode") != "run":
+                return True
+            now_epoch = int(animation_controls.get("render_epoch", 0) or 0)
+            return now_epoch != start_epoch
+
+        async def _sleep_cooperative(seconds: float) -> None:
+            remaining = max(0.0, float(seconds))
+            while remaining > 0.0:
+                if _should_cancel():
+                    raise RuntimeError("__render_cancelled__")
+                while bool(animation_controls.get("paused")):
+                    if _should_cancel():
+                        raise RuntimeError("__render_cancelled__")
+                    await asyncio.sleep(0.03)
+                chunk = 0.03 if remaining > 0.03 else remaining
+                await asyncio.sleep(chunk)
+                remaining -= chunk
+            if _should_cancel():
+                raise RuntimeError("__render_cancelled__")
+
+        def _as_text(value) -> str:
+            if value is None:
+                return ""
+            return str(value)
+
+        def _render_text_frame(title: str, detail: str = "") -> None:
+            container = animation_controls.get("container")
+            if container is None:
+                return
+            controls = [
+                ft.Text(title, size=28, weight="bold", color=ft.Colors.WHITE),
+            ]
+            if detail:
+                controls.append(ft.Container(height=10))
+                controls.append(
+                    ft.Text(detail, size=18, color=ft.Colors.WHITE70, selectable=True))
+            container.content = ft.Container(
+                content=ft.Column(
+                    controls,
+                    alignment=ft.MainAxisAlignment.CENTER,
+                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+                ),
+                alignment=ft.Alignment(0, 0),
+                expand=True,
+            )
+            try:
+                page.update()
+            except Exception as ex:
+                _log_ui(
+                    f"_run_visual_simulation_web_cooperative update failed: {ex}")
+
+        steps = animation_controls.get("steps") or []
+        if not steps:
+            result_text = _as_text(
+                animation_controls.get("result_text")).strip()
+            _render_text_frame(
+                "Evaluation Result",
+                result_text or "No animation steps available for this expression.",
+            )
+            return True
+
+        try:
+            idx = int(animation_controls.get("current_idx") or 0)
+        except Exception:
+            idx = 0
+        idx = max(0, min(idx, len(steps) - 1))
+        step = steps[idx]
+
+        step_type = _as_text(step.get("type") or "unknown")
+        title_text = f"Executing: ({step_type} ...)"
+        if step_type == "map":
+            title_text = f"Executing: (map {_as_text(step.get('func_name') or 'func')} ...)"
+        elif step_type in {"foldl", "foldr"}:
+            title_text = f"Executing: ({step_type} {_as_text(step.get('op') or 'op')} {_as_text(step.get('base') or '0')} ...)"
+        elif step_type == "filter":
+            title_text = f"Executing: (filter {_as_text(step.get('predicate') or 'pred')} ...)"
+
+        values = step.get("values") or []
+        out_values = step.get("out_values")
+        out_value = step.get("out_value")
+
+        _render_text_frame(title_text)
+        if preview_only:
+            return True
+        await _sleep_cooperative(0.22)
+
+        if isinstance(values, list) and values:
+            reveal = []
+            for item in values:
+                reveal.append(item)
+                _render_text_frame(title_text, f"Input: {reveal}")
+                await _sleep_cooperative(0.09)
+        elif values:
+            _render_text_frame(title_text, f"Input: {values}")
+            await _sleep_cooperative(0.12)
+
+        if out_values is not None:
+            _render_text_frame(title_text, f"Output: {out_values}")
+            await _sleep_cooperative(0.14)
+        elif out_value is not None:
+            _render_text_frame(title_text, f"Output: {out_value}")
+            await _sleep_cooperative(0.14)
+
+        return True
+
     async def _render_sequence_step(*, preview_only: bool = False) -> bool:
         steps = animation_controls.get("steps") or []
         if not steps:
@@ -3732,6 +3848,8 @@ def main(page: ft.Page):
         if animation_controls.get("rendering"):
             return False
 
+        running_on_pyodide_web = bool(
+            getattr(page, "web", False)) and _is_pyodide_runtime()
         effective_preview_only = bool(preview_only)
 
         idx = int(animation_controls.get("current_idx") or 0)
@@ -3740,42 +3858,34 @@ def main(page: ft.Page):
         animation_controls["rendering"] = True
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
-        previous_web_fast_mode = bool(animation_controls.get("web_fast_mode"))
-        animation_controls["web_fast_mode"] = False
         animation_controls["preview_only"] = effective_preview_only
         _sync_sequence_overlay_ui()
         try:
-            await _run_blocking_with_runtime_fallback(
-                visual_engine.run_visual_simulation,
-                page,
-                page_mode,
-                animation_controls,
-            )
+            if running_on_pyodide_web:
+                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
+            else:
+                await _run_blocking_with_runtime_fallback(
+                    visual_engine.run_visual_simulation,
+                    page,
+                    page_mode,
+                    animation_controls,
+                )
             return True
         except RuntimeError as ex:
             if "__render_cancelled__" in str(ex):
                 return False
             if bool(getattr(page, "web", False)) and "thread" in str(ex).lower():
-                # Hosted web/Pyodide can reject thread workers.
-                # Run a fast inline render to keep UI responsive and still show visuals.
-                animation_controls["web_fast_mode"] = True
-                animation_controls["preview_only"] = bool(preview_only)
-                visual_engine.run_visual_simulation(
-                    page, page_mode, animation_controls)
+                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
                 return True
             raise
         except NotImplementedError:
             if bool(getattr(page, "web", False)):
-                animation_controls["web_fast_mode"] = True
-                animation_controls["preview_only"] = bool(preview_only)
-                visual_engine.run_visual_simulation(
-                    page, page_mode, animation_controls)
+                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
                 return True
             raise
         finally:
             animation_controls["rendering"] = False
             animation_controls["preview_only"] = previous_preview_only
-            animation_controls["web_fast_mode"] = previous_web_fast_mode
             _sync_sequence_overlay_ui()
 
     async def _render_sequence_event() -> bool:
