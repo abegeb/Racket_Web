@@ -17,11 +17,17 @@ Traceability:
 """
 from __future__ import annotations
 
+import asyncio
 import time
 from collections import Counter
 from typing import Any, Dict, List
 
 import flet as ft
+
+try:
+    from pyodide.webloop import run_sync as _pyodide_run_sync  # type: ignore
+except Exception:
+    _pyodide_run_sync = None
 
 
 _STAGE_BG = "#111827"
@@ -62,6 +68,8 @@ def run_visual_simulation(
 
     start_epoch = int(animation_controls.get("render_epoch", 0) or 0)
     web_fast_mode = bool(animation_controls.get("web_fast_mode"))
+    cooperative_web_sleep = bool(
+        animation_controls.get("cooperative_web_sleep"))
 
     def _should_cancel() -> bool:
         if page_mode.get("mode") != "run":
@@ -70,6 +78,15 @@ def run_visual_simulation(
         return now_epoch != start_epoch
 
     def sleep(seconds: float) -> None:
+        def _sleep_chunk(chunk: float) -> None:
+            if cooperative_web_sleep and _pyodide_run_sync is not None:
+                try:
+                    _pyodide_run_sync(asyncio.sleep(chunk))
+                    return
+                except Exception:
+                    pass
+            time.sleep(chunk)
+
         if web_fast_mode:
             remaining = max(0.0, float(seconds)) * 0.22
             while remaining > 0.0:
@@ -79,9 +96,9 @@ def run_visual_simulation(
                 while bool(animation_controls.get("paused")):
                     if _should_cancel():
                         raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
-                    time.sleep(0.02)
+                    _sleep_chunk(0.02)
                 chunk = 0.02 if remaining > 0.02 else remaining
-                time.sleep(chunk)
+                _sleep_chunk(chunk)
                 remaining -= chunk
             if _should_cancel():
                 raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
@@ -95,9 +112,9 @@ def run_visual_simulation(
             while bool(animation_controls.get("paused")):
                 if _should_cancel():
                     raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
-                time.sleep(0.03)
+                _sleep_chunk(0.03)
             chunk = 0.03 if remaining > 0.03 else remaining
-            time.sleep(chunk)
+            _sleep_chunk(chunk)
             remaining -= chunk
         if _should_cancel():
             raise RuntimeError(_RENDER_CANCELLED_SENTINEL)

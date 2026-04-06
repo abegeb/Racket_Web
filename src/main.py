@@ -4001,13 +4001,17 @@ def main(page: ft.Page):
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
         previous_web_fast_mode = bool(animation_controls.get("web_fast_mode"))
+        previous_cooperative_web_sleep = bool(
+            animation_controls.get("cooperative_web_sleep"))
         animation_controls["preview_only"] = effective_preview_only
         animation_controls["web_fast_mode"] = False
+        animation_controls["cooperative_web_sleep"] = False
         _sync_sequence_overlay_ui()
         try:
             if running_on_pyodide_web:
                 # Hosted web should keep the full visual-engine animation language
                 # (boxes, transitions, map/filter/fold visuals).
+                animation_controls["cooperative_web_sleep"] = True
                 visual_engine.run_visual_simulation(
                     page, page_mode, animation_controls)
             else:
@@ -4036,6 +4040,7 @@ def main(page: ft.Page):
             animation_controls["rendering"] = False
             animation_controls["preview_only"] = previous_preview_only
             animation_controls["web_fast_mode"] = previous_web_fast_mode
+            animation_controls["cooperative_web_sleep"] = previous_cooperative_web_sleep
             _sync_sequence_overlay_ui()
 
     async def _render_sequence_event() -> bool:
