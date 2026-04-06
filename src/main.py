@@ -3817,27 +3817,169 @@ def main(page: ft.Page):
         out_values = step.get("out_values")
         out_value = step.get("out_value")
 
+        def _list_text(raw) -> str:
+            if isinstance(raw, list):
+                return "(" + " ".join(str(v) for v in raw) + ")"
+            return _as_text(raw)
+
         _render_text_frame(title_text)
         if preview_only:
             return True
-        await _sleep_cooperative(0.22)
+        await _sleep_cooperative(0.26)
 
-        if isinstance(values, list) and values:
-            reveal = []
-            for item in values:
-                reveal.append(item)
-                _render_text_frame(title_text, f"Input: {reveal}")
-                await _sleep_cooperative(0.09)
-        elif values:
-            _render_text_frame(title_text, f"Input: {values}")
-            await _sleep_cooperative(0.12)
+        if step_type == "range":
+            start = step.get("start")
+            end = step.get("end")
+            generated = []
+            seq = values if isinstance(values, list) else []
+            if not seq:
+                _render_text_frame(title_text, f"range {start} {end} -> ()")
+                await _sleep_cooperative(0.20)
+                return True
+            for idx_item, item in enumerate(seq, start=1):
+                generated.append(item)
+                _render_text_frame(
+                    title_text,
+                    f"range {start} {end}\nstep {idx_item}/{len(seq)}\noutput: {_list_text(generated)}",
+                )
+                await _sleep_cooperative(0.16)
+            return True
 
+        if step_type == "map":
+            seq = values if isinstance(values, list) else []
+            mapped = out_values if isinstance(out_values, list) else []
+            built = []
+            if not seq:
+                _render_text_frame(title_text, f"input: {_list_text(values)}")
+                await _sleep_cooperative(0.18)
+                return True
+            for i, src in enumerate(seq):
+                dst = mapped[i] if i < len(mapped) else "?"
+                built.append(dst)
+                _render_text_frame(
+                    title_text,
+                    f"map {_as_text(step.get('func_name') or 'func')}\n{src} -> {dst}\noutput: {_list_text(built)}",
+                )
+                await _sleep_cooperative(0.16)
+            return True
+
+        if step_type == "filter":
+            seq = values if isinstance(values, list) else []
+            kept = []
+            target = out_values if isinstance(out_values, list) else []
+            pred = _as_text(step.get("predicate") or "pred")
+            for item in seq:
+                keep = item in target if target else False
+                if keep:
+                    kept.append(item)
+                marker = "keep" if keep else "drop"
+                _render_text_frame(
+                    title_text,
+                    f"filter {pred}\n{item}: {marker}\noutput: {_list_text(kept)}",
+                )
+                await _sleep_cooperative(0.16)
+            if not seq:
+                _render_text_frame(title_text, f"output: {_list_text(target)}")
+                await _sleep_cooperative(0.18)
+            return True
+
+        if step_type == "take":
+            seq = values if isinstance(values, list) else []
+            n = int(step.get("n") or 0)
+            built = []
+            for i, item in enumerate(seq):
+                if i >= n:
+                    break
+                built.append(item)
+                _render_text_frame(
+                    title_text,
+                    f"take {n}\ninput: {_list_text(seq)}\noutput: {_list_text(built)}",
+                )
+                await _sleep_cooperative(0.15)
+            if not built:
+                _render_text_frame(
+                    title_text, f"output: {_list_text(out_values or [])}")
+                await _sleep_cooperative(0.18)
+            return True
+
+        if step_type == "sort":
+            seq = values if isinstance(values, list) else []
+            final_out = out_values if isinstance(out_values, list) else []
+            _render_text_frame(title_text, f"input: {_list_text(seq)}")
+            await _sleep_cooperative(0.16)
+            if final_out:
+                for i in range(1, len(final_out) + 1):
+                    partial = final_out[:i]
+                    _render_text_frame(
+                        title_text,
+                        f"sorted prefix: {_list_text(partial)}",
+                    )
+                    await _sleep_cooperative(0.12)
+            _render_text_frame(title_text, f"output: {_list_text(final_out)}")
+            await _sleep_cooperative(0.16)
+            return True
+
+        if step_type == "cons":
+            elem = step.get("element")
+            seq = values if isinstance(values, list) else []
+            _render_text_frame(
+                title_text, f"cons {_as_text(elem)} onto {_list_text(seq)}")
+            await _sleep_cooperative(0.16)
+            _render_text_frame(
+                title_text,
+                f"output: {_list_text(out_values if out_values is not None else [elem] + list(seq))}",
+            )
+            await _sleep_cooperative(0.18)
+            return True
+
+        if step_type in {"foldl", "foldr"}:
+            seq = values if isinstance(values, list) else []
+            op = _as_text(step.get("op") or "op")
+            acc = step.get("base")
+            if not seq:
+                _render_text_frame(title_text, f"base: {_as_text(acc)}")
+                await _sleep_cooperative(0.18)
+                return True
+            for i, item in enumerate(seq, start=1):
+                _render_text_frame(
+                    title_text,
+                    f"{step_type} {op}\nstep {i}/{len(seq)}\nacc with {item}",
+                )
+                await _sleep_cooperative(0.15)
+            _render_text_frame(
+                title_text, f"final accumulator: {_as_text(out_value or acc)}")
+            await _sleep_cooperative(0.16)
+            return True
+
+        if step_type in {"first", "rest", "empty?", "display"}:
+            detail_lines = []
+            if values:
+                detail_lines.append(f"input: {_list_text(values)}")
+            if out_values is not None:
+                detail_lines.append(f"output: {_list_text(out_values)}")
+            elif out_value is not None:
+                detail_lines.append(f"output: {_as_text(out_value)}")
+            elif step.get("value") is not None:
+                detail_lines.append(f"value: {_as_text(step.get('value'))}")
+            _render_text_frame(title_text, "\n".join(detail_lines))
+            await _sleep_cooperative(0.20)
+            return True
+
+        # Generic fallback: progressively reveal available step fields.
+        details = []
+        if values:
+            details.append(f"input: {_list_text(values)}")
         if out_values is not None:
-            _render_text_frame(title_text, f"Output: {out_values}")
-            await _sleep_cooperative(0.14)
+            details.append(f"output: {_list_text(out_values)}")
         elif out_value is not None:
-            _render_text_frame(title_text, f"Output: {out_value}")
+            details.append(f"output: {_as_text(out_value)}")
+        for i in range(1, len(details) + 1):
+            _render_text_frame(title_text, "\n".join(details[:i]))
             await _sleep_cooperative(0.14)
+
+        if not details:
+            _render_text_frame(title_text, str(step))
+            await _sleep_cooperative(0.18)
 
         return True
 
