@@ -42,7 +42,8 @@ def build_animation_view(animation_controls: Dict[str, Any]) -> ft.Container:
     """Create a placeholder container; caller populates steps then calls run_visual_simulation."""
     main_container = ft.Container(
         content=ft.Column(
-            [ft.ProgressRing(color=_TEXT_PRIMARY), ft.Text("Preparing animation...", size=20, color=_TEXT_PRIMARY)],
+            [ft.ProgressRing(color=_TEXT_PRIMARY), ft.Text(
+                "Preparing animation...", size=20, color=_TEXT_PRIMARY)],
             alignment=ft.MainAxisAlignment.CENTER,
             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
         ),
@@ -60,6 +61,7 @@ def run_visual_simulation(
     """Render the animation steps using the peer visual language."""
 
     start_epoch = int(animation_controls.get("render_epoch", 0) or 0)
+    web_fast_mode = bool(animation_controls.get("web_fast_mode"))
 
     def _should_cancel() -> bool:
         if page_mode.get("mode") != "run":
@@ -68,6 +70,11 @@ def run_visual_simulation(
         return now_epoch != start_epoch
 
     def sleep(seconds: float) -> None:
+        if web_fast_mode:
+            if _should_cancel():
+                raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
+            return
+
         remaining = max(0.0, float(seconds))
         while remaining > 0.0:
             if _should_cancel():
@@ -121,9 +128,11 @@ def run_visual_simulation(
         main_container.content = ft.Container(
             content=ft.Column(
                 [
-                    ft.Text("Evaluation Result", size=28, weight="bold", color=_TEXT_PRIMARY),
+                    ft.Text("Evaluation Result", size=28,
+                            weight="bold", color=_TEXT_PRIMARY),
                     ft.Container(height=12),
-                    ft.Text(shown_text, size=18, color=_TEXT_PRIMARY, selectable=True),
+                    ft.Text(shown_text, size=18,
+                            color=_TEXT_PRIMARY, selectable=True),
                 ],
                 alignment=ft.MainAxisAlignment.CENTER,
                 horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -150,7 +159,8 @@ def run_visual_simulation(
             title_text = f"Executing: (filter {step.get('predicate', 'pred')} ...)"
 
         main_container.content = ft.Container(
-            content=ft.Text(title_text, size=30, weight="bold", color=_TEXT_PRIMARY),
+            content=ft.Text(title_text, size=30, weight="bold",
+                            color=_TEXT_PRIMARY),
             alignment=ft.Alignment(0, 0),
             expand=True,
         )
@@ -181,18 +191,23 @@ def run_visual_simulation(
             header_row = ft.Row(
                 controls=[
                     ft.Container(
-                        content=ft.Text(str(start_val), size=20, weight="bold", color=ft.Colors.WHITE),
+                        content=ft.Text(str(start_val), size=20,
+                                        weight="bold", color=ft.Colors.WHITE),
                         width=80,
                         height=80,
                         bgcolor=ft.Colors.ORANGE_500,
                         alignment=ft.Alignment(0, 0),
                         border_radius=10,
                     ),
-                    ft.Icon(ft.Icons.ARROW_BACK, color=ft.Colors.CYAN_200, size=30),
-                    ft.Text("range", size=24, weight="bold", color=ft.Colors.CYAN_200),
-                    ft.Icon(ft.Icons.ARROW_FORWARD, color=ft.Colors.CYAN_200, size=30),
+                    ft.Icon(ft.Icons.ARROW_BACK,
+                            color=ft.Colors.CYAN_200, size=30),
+                    ft.Text("range", size=24, weight="bold",
+                            color=ft.Colors.CYAN_200),
+                    ft.Icon(ft.Icons.ARROW_FORWARD,
+                            color=ft.Colors.CYAN_200, size=30),
                     ft.Container(
-                        content=ft.Text(str(end_val), size=20, weight="bold", color=ft.Colors.WHITE),
+                        content=ft.Text(str(end_val), size=20,
+                                        weight="bold", color=ft.Colors.WHITE),
                         width=80,
                         height=80,
                         bgcolor=ft.Colors.ORANGE_500,
@@ -254,14 +269,17 @@ def run_visual_simulation(
                 target_top = grid_start_y + (row * grid_gap_y)
 
                 new_box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.GREEN_500,
                     alignment=ft.Alignment(0, 0),
                     border_radius=10,
-                    animate_position=ft.Animation(1000, ft.AnimationCurve.BOUNCE_OUT),
-                    animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_IN),
+                    animate_position=ft.Animation(
+                        1000, ft.AnimationCurve.BOUNCE_OUT),
+                    animate_opacity=ft.Animation(
+                        300, ft.AnimationCurve.EASE_IN),
                     left=spawn_left,
                     top=spawn_top,
                     opacity=0,
@@ -342,14 +360,17 @@ def run_visual_simulation(
                 left=pipe_left,
                 top=pipe_top,
                 opacity=1,
-                animate_opacity=ft.Animation(250, ft.AnimationCurve.EASE_IN_OUT),
+                animate_opacity=ft.Animation(
+                    250, ft.AnimationCurve.EASE_IN_OUT),
                 animate_position=ft.Animation(800, ft.AnimationCurve.EASE_OUT),
             )
 
-            stack_controls.extend([pipe_fill, pipe_top_line, pipe_bottom_line, pipe_right_cap, pipe_left_cap])
+            stack_controls.extend(
+                [pipe_fill, pipe_top_line, pipe_bottom_line, pipe_right_cap, pipe_left_cap])
 
             element_box = ft.Container(
-                content=ft.Text(str(element), size=20, weight="bold", color=ft.Colors.WHITE),
+                content=ft.Text(str(element), size=20,
+                                weight="bold", color=ft.Colors.WHITE),
                 width=80,
                 height=80,
                 bgcolor=ft.Colors.ORANGE_500,
@@ -364,7 +385,8 @@ def run_visual_simulation(
             for i, val in enumerate(existing_list):
                 left_pos = content_start_x + ((i + 1) * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -372,7 +394,8 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=box_top,
-                    animate_position=ft.Animation(800, ft.AnimationCurve.ELASTIC_OUT),
+                    animate_position=ft.Animation(
+                        800, ft.AnimationCurve.ELASTIC_OUT),
                     animate_opacity=300,
                 )
                 boxes.append({"ctrl": box, "val": val})
@@ -422,7 +445,8 @@ def run_visual_simulation(
             for i, val in enumerate(values):
                 left_pos = start_x + (i * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -430,7 +454,8 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=start_y,
-                    animate_position=ft.Animation(800, ft.AnimationCurve.ELASTIC_OUT),
+                    animate_position=ft.Animation(
+                        800, ft.AnimationCurve.ELASTIC_OUT),
                 )
                 boxes.append(box)
                 stack_controls.append(box)
@@ -444,14 +469,16 @@ def run_visual_simulation(
                 sleep(1.5)
             if out_val is not None and boxes:
                 result = ft.Container(
-                    content=ft.Text(str(out_val), size=40, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(out_val), size=40,
+                                    weight="bold", color=ft.Colors.WHITE),
                     bgcolor=ft.Colors.TEAL_500,
                     padding=20,
                     border_radius=15,
                     alignment=ft.Alignment(0, 0),
                     left=boxes[0].left,
                     top=boxes[0].top + 120,
-                    animate_position=ft.Animation(800, ft.AnimationCurve.BOUNCE_OUT),
+                    animate_position=ft.Animation(
+                        800, ft.AnimationCurve.BOUNCE_OUT),
                     animate_opacity=400,
                 )
                 stack_controls.append(result)
@@ -468,7 +495,8 @@ def run_visual_simulation(
             for i, val in enumerate(values):
                 left_pos = start_x + (i * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -476,7 +504,8 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=start_y,
-                    animate_position=ft.Animation(800, ft.AnimationCurve.ELASTIC_OUT),
+                    animate_position=ft.Animation(
+                        800, ft.AnimationCurve.ELASTIC_OUT),
                 )
                 boxes.append(box)
                 stack_controls.append(box)
@@ -508,10 +537,12 @@ def run_visual_simulation(
                 gap_inner = 8 if total_count <= 6 else 6
                 box_w = max(
                     44,
-                    min(90, int((avail_inner_w - (gap_inner * (total_count - 1))) / total_count)),
+                    min(90, int(
+                        (avail_inner_w - (gap_inner * (total_count - 1))) / total_count)),
                 )
 
-            content_w = (total_count * box_w) + (max(0, total_count - 1) * gap_inner)
+            content_w = (total_count * box_w) + \
+                (max(0, total_count - 1) * gap_inner)
             pipe_w = min(max(260, content_w + 40), max(260, curr_page_w - 80))
             pipe_h = 120
             pipe_left = center_x - (pipe_w / 2)
@@ -527,7 +558,8 @@ def run_visual_simulation(
                 animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_IN),
             )
             pipe_label = ft.Container(
-                content=ft.Text("List values", size=16, color=_TEXT_MUTED, weight="bold"),
+                content=ft.Text("List values", size=16,
+                                color=_TEXT_MUTED, weight="bold"),
                 left=0,
                 right=0,
                 top=86,
@@ -538,13 +570,15 @@ def run_visual_simulation(
             base_y = 120
             item_boxes: List[ft.Container] = []
             if total_count > 0:
-                value_font_size = 20 if box_w >= 70 else (16 if box_w >= 55 else 14)
+                value_font_size = 20 if box_w >= 70 else (
+                    16 if box_w >= 55 else 14)
                 start_x_inner = center_x - (content_w / 2)
                 box_top = base_y + ((pipe_h - 70) / 2)
                 for i, val in enumerate(values):
                     left_pos = start_x_inner + (i * (box_w + gap_inner))
                     item_box = ft.Container(
-                        content=ft.Text(str(val), size=value_font_size, weight="bold", color=ft.Colors.WHITE),
+                        content=ft.Text(
+                            str(val), size=value_font_size, weight="bold", color=ft.Colors.WHITE),
                         width=box_w,
                         height=70,
                         bgcolor=ft.Colors.BLUE_500,
@@ -553,7 +587,8 @@ def run_visual_simulation(
                         left=left_pos,
                         top=box_top,
                         opacity=0,
-                        animate_opacity=ft.Animation(800, ft.AnimationCurve.EASE_IN),
+                        animate_opacity=ft.Animation(
+                            800, ft.AnimationCurve.EASE_IN),
                     )
                     stack_controls.append(item_box)
                     item_boxes.append(item_box)
@@ -575,11 +610,14 @@ def run_visual_simulation(
                 top=base_y + 5,
                 border_radius=4,
                 opacity=0,
-                shadow=ft.BoxShadow(spread_radius=2, blur_radius=10, color=ft.Colors.AMBER_200),
-                animate_position=ft.Animation(2000, ft.AnimationCurve.EASE_IN_OUT),
+                shadow=ft.BoxShadow(
+                    spread_radius=2, blur_radius=10, color=ft.Colors.AMBER_200),
+                animate_position=ft.Animation(
+                    2000, ft.AnimationCurve.EASE_IN_OUT),
                 animate_opacity=ft.Animation(300, ft.AnimationCurve.EASE_IN),
             )
-            check_text = ft.Text("Checking if pipe is empty...", size=20, color=_TEXT_PRIMARY)
+            check_text = ft.Text(
+                "Checking if pipe is empty...", size=20, color=_TEXT_PRIMARY)
             check_container = ft.Container(
                 content=check_text,
                 left=center_x - 150,
@@ -626,15 +664,18 @@ def run_visual_simulation(
             result_stack = ft.Container(
                 content=ft.Column(
                     [
-                        ft.Text(final_text_str, size=24, weight="bold", color=_TEXT_PRIMARY),
+                        ft.Text(final_text_str, size=24,
+                                weight="bold", color=_TEXT_PRIMARY),
                         ft.Container(height=10),
                         ft.Container(
-                            content=ft.Text(bool_str, size=50, weight="bold", color=ft.Colors.WHITE),
+                            content=ft.Text(
+                                bool_str, size=50, weight="bold", color=ft.Colors.WHITE),
                             padding=30,
                             bgcolor=res_color,
                             border_radius=20,
                             alignment=ft.Alignment(0, 0),
-                            shadow=ft.BoxShadow(spread_radius=1, blur_radius=10, color=ft.Colors.GREY_500),
+                            shadow=ft.BoxShadow(
+                                spread_radius=1, blur_radius=10, color=ft.Colors.GREY_500),
                         ),
                     ],
                     horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -687,12 +728,15 @@ def run_visual_simulation(
                 alignment=ft.Alignment(0, 0),
             )
             stack_controls.append(pipeline_box_wrapper)
-            output_label = ft.Text("Console / Screen Display", size=14, color=_TEXT_MUTED)
+            output_label = ft.Text(
+                "Console / Screen Display", size=14, color=_TEXT_MUTED)
             output_box_visual = ft.Container(
-                content=ft.Column([output_label], alignment=ft.MainAxisAlignment.START, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
+                content=ft.Column([output_label], alignment=ft.MainAxisAlignment.START,
+                                  horizontal_alignment=ft.CrossAxisAlignment.CENTER),
                 width=max(500, content_w + 150),
                 height=150,
-                border=ft.Border.only(top=ft.border.BorderSide(3, ft.Colors.GREEN_400)),
+                border=ft.Border.only(
+                    top=ft.border.BorderSide(3, ft.Colors.GREEN_400)),
                 bgcolor=ft.Colors.with_opacity(0.05, ft.Colors.GREEN_500),
                 alignment=ft.Alignment(0, -1),
                 padding=10,
@@ -705,30 +749,36 @@ def run_visual_simulation(
                 alignment=ft.Alignment(0, 0),
             )
             stack_controls.append(output_box_wrapper)
-            content_obj = ft.Text(inner_text, size=font_size, weight="bold", color=text_color, text_align=ft.TextAlign.CENTER)
+            content_obj = ft.Text(inner_text, size=font_size, weight="bold",
+                                  color=text_color, text_align=ft.TextAlign.CENTER)
             content_container_wrapper = ft.Container(
                 content=content_obj,
                 left=0,
                 right=0,
                 top=top_y,
                 alignment=ft.Alignment(0, 0),
-                animate_position=ft.Animation(1200, ft.AnimationCurve.BOUNCE_OUT),
+                animate_position=ft.Animation(
+                    1200, ft.AnimationCurve.BOUNCE_OUT),
                 animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_IN),
             )
             stack_controls.append(content_container_wrapper)
             quotes_container_wrapper = None
             if has_quotes:
-                q_left = ft.Text('"', size=font_size, weight="bold", color=text_color)
-                q_right = ft.Text('"', size=font_size, weight="bold", color=text_color)
+                q_left = ft.Text('"', size=font_size,
+                                 weight="bold", color=text_color)
+                q_right = ft.Text('"', size=font_size,
+                                  weight="bold", color=text_color)
                 gap_box = ft.Container(width=content_w)
-                quotes_row = ft.Row(controls=[q_left, gap_box, q_right], alignment=ft.MainAxisAlignment.CENTER, spacing=0)
+                quotes_row = ft.Row(controls=[
+                                    q_left, gap_box, q_right], alignment=ft.MainAxisAlignment.CENTER, spacing=0)
                 quotes_container_wrapper = ft.Container(
                     content=quotes_row,
                     left=0,
                     right=0,
                     top=top_y,
                     alignment=ft.Alignment(0, 0),
-                    animate_opacity=ft.Animation(800, ft.AnimationCurve.EASE_IN),
+                    animate_opacity=ft.Animation(
+                        800, ft.AnimationCurve.EASE_IN),
                 )
                 stack_controls.append(quotes_container_wrapper)
             main_container.content = ft.Stack(stack_controls, expand=True)
@@ -779,27 +829,32 @@ def run_visual_simulation(
                 left_pos = start_left + (col * grid_gap_x)
                 top_pos = start_y + (row * grid_gap_y)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
                     alignment=ft.Alignment(0, 0),
                     border_radius=10,
-                    animate_position=ft.Animation(500, ft.AnimationCurve.EASE_OUT),
+                    animate_position=ft.Animation(
+                        500, ft.AnimationCurve.EASE_OUT),
                     left=left_pos,
                     top=top_pos,
                 )
                 target_val = out_values[i] if i < len(out_values) else val
-                boxes.append({"ctrl": box, "val": val, "target_val": target_val})
+                boxes.append({"ctrl": box, "val": val,
+                             "target_val": target_val})
                 stack_controls.append(box)
             first_box_left = start_left
             first_box_top = start_y
-            scanner_label = ft.Text(str(func_name), weight="bold", color=ft.Colors.YELLOW)
+            scanner_label = ft.Text(
+                str(func_name), weight="bold", color=ft.Colors.YELLOW)
             scanner = ft.Container(
                 content=ft.Column(
                     [
                         scanner_label,
-                        ft.Icon(ft.Icons.ARROW_DOWNWARD, size=40, color=ft.Colors.YELLOW),
+                        ft.Icon(ft.Icons.ARROW_DOWNWARD,
+                                size=40, color=ft.Colors.YELLOW),
                     ],
                     spacing=0,
                 ),
@@ -807,7 +862,8 @@ def run_visual_simulation(
                 top=first_box_top - 90,
                 opacity=0,
                 animate_opacity=300,
-                animate_position=ft.Animation(500, ft.AnimationCurve.EASE_IN_OUT),
+                animate_position=ft.Animation(
+                    500, ft.AnimationCurve.EASE_IN_OUT),
             )
             stack_controls.append(scanner)
             main_container.content = ft.Stack(stack_controls, expand=True)
@@ -858,7 +914,8 @@ def run_visual_simulation(
             safe_h = max(360.0, curr_page_h - 72.0)
             base_needed_w = max(360.0, (max_count * 100.0) + 60.0)
             base_needed_h = 680.0
-            fit_scale = min(1.0, safe_w / base_needed_w, safe_h / base_needed_h)
+            fit_scale = min(1.0, safe_w / base_needed_w,
+                            safe_h / base_needed_h)
             # Keep a reasonable minimum layout. Smaller than this may clip by design.
             fit_scale = max(0.72, fit_scale)
 
@@ -867,8 +924,10 @@ def run_visual_simulation(
             item_gap = int(round(100 * fit_scale))
             lane_h = max(item_h + 26, int(round(110 * fit_scale)))
 
-            source_w = max(int(220 * fit_scale), (source_count * item_gap) - 20 + int(round(34 * fit_scale)))
-            result_w = max(int(220 * fit_scale), (result_count * item_gap) - 20 + int(round(34 * fit_scale)))
+            source_w = max(int(220 * fit_scale), (source_count *
+                           item_gap) - 20 + int(round(34 * fit_scale)))
+            result_w = max(int(220 * fit_scale), (result_count *
+                           item_gap) - 20 + int(round(34 * fit_scale)))
             source_w = min(int(safe_w), source_w)
             result_w = min(int(safe_w), result_w)
 
@@ -936,7 +995,8 @@ def run_visual_simulation(
                 left=gate_left,
                 top=gate_top,
                 alignment=ft.Alignment(0, 0),
-                content=ft.Text(str(predicate), size=16, weight="bold", color=ft.Colors.AMBER_200),
+                content=ft.Text(str(predicate), size=16,
+                                weight="bold", color=ft.Colors.AMBER_200),
             )
 
             result_lane = ft.Container(
@@ -949,7 +1009,8 @@ def run_visual_simulation(
                 top=result_top,
             )
             result_label = ft.Container(
-                content=ft.Text("Result", size=16, weight="bold", color=ft.Colors.GREEN_200),
+                content=ft.Text("Result", size=16, weight="bold",
+                                color=ft.Colors.GREEN_200),
                 left=max(8, result_left - max(int(90 * fit_scale), 70)),
                 top=result_top + (lane_h / 2) - 12,
             )
@@ -986,7 +1047,8 @@ def run_visual_simulation(
             for i, val in enumerate(values):
                 left_pos = source_start_x + (i * item_gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=item_w,
                     height=item_h,
                     bgcolor=ft.Colors.BLUE_500,
@@ -994,8 +1056,10 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=source_items_y,
-                    animate_position=ft.Animation(760, ft.AnimationCurve.EASE_IN_OUT),
-                    animate_opacity=ft.Animation(420, ft.AnimationCurve.EASE_IN_OUT),
+                    animate_position=ft.Animation(
+                        760, ft.AnimationCurve.EASE_IN_OUT),
+                    animate_opacity=ft.Animation(
+                        420, ft.AnimationCurve.EASE_IN_OUT),
                 )
                 boxes.append({"ctrl": box, "val": val})
                 stack_controls.append(box)
@@ -1053,7 +1117,8 @@ def run_visual_simulation(
             start_x = _row_start_x(len(values))
 
             info = ft.Container(
-                content=ft.Text(f"Taking first {n} elements", size=20, weight="bold", color=_TEXT_PRIMARY),
+                content=ft.Text(
+                    f"Taking first {n} elements", size=20, weight="bold", color=_TEXT_PRIMARY),
                 left=0,
                 right=0,
                 top=70,
@@ -1064,7 +1129,8 @@ def run_visual_simulation(
             for i, val in enumerate(values):
                 left_pos = start_x + (i * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -1072,8 +1138,10 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=start_y,
-                    animate_position=ft.Animation(900, ft.AnimationCurve.EASE_IN_OUT),
-                    animate_opacity=ft.Animation(500, ft.AnimationCurve.EASE_IN_OUT),
+                    animate_position=ft.Animation(
+                        900, ft.AnimationCurve.EASE_IN_OUT),
+                    animate_opacity=ft.Animation(
+                        500, ft.AnimationCurve.EASE_IN_OUT),
                 )
                 boxes.append({"ctrl": box, "idx": i})
                 stack_controls.append(box)
@@ -1098,7 +1166,8 @@ def run_visual_simulation(
 
             if out_values:
                 out_text = ft.Container(
-                    content=ft.Text(f"Result: ({' '.join(str(v) for v in out_values)})", color=_TEXT_PRIMARY, size=18),
+                    content=ft.Text(
+                        f"Result: ({' '.join(str(v) for v in out_values)})", color=_TEXT_PRIMARY, size=18),
                     left=0,
                     right=0,
                     top=start_y + 260,
@@ -1117,13 +1186,17 @@ def run_visual_simulation(
             center_x = curr_page_w / 2
             total_content_w = (len(values) * gap) + 150
             block_start_x = center_x - (total_content_w / 2)
-            accum_x = block_start_x if is_foldl else block_start_x + (len(values) * gap) + 20
-            items_start_x = (block_start_x + 150) if is_foldl else block_start_x
+            accum_x = block_start_x if is_foldl else block_start_x + \
+                (len(values) * gap) + 20
+            items_start_x = (
+                block_start_x + 150) if is_foldl else block_start_x
             accum_box = ft.Container(
                 content=ft.Column(
                     [
-                        ft.Text("Accumulator", size=12, color=ft.Colors.WHITE_70),
-                        ft.Text(str(base_val), size=30, weight="bold", color=ft.Colors.WHITE),
+                        ft.Text("Accumulator", size=12,
+                                color=ft.Colors.WHITE_70),
+                        ft.Text(str(base_val), size=30,
+                                weight="bold", color=ft.Colors.WHITE),
                     ],
                     alignment=ft.MainAxisAlignment.CENTER,
                     spacing=2,
@@ -1135,13 +1208,15 @@ def run_visual_simulation(
                 border_radius=15,
                 left=accum_x,
                 top=start_y - 20,
-                animate_position=ft.Animation(800, ft.AnimationCurve.EASE_IN_OUT),
+                animate_position=ft.Animation(
+                    800, ft.AnimationCurve.EASE_IN_OUT),
                 animate_scale=ft.Animation(300, ft.AnimationCurve.BOUNCE_OUT),
             )
             for i, val in enumerate(values):
                 left_pos = items_start_x + (i * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -1149,7 +1224,8 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=start_y,
-                    animate_position=ft.Animation(800, ft.AnimationCurve.ELASTIC_OUT),
+                    animate_position=ft.Animation(
+                        800, ft.AnimationCurve.ELASTIC_OUT),
                     animate_opacity=300,
                 )
                 boxes.append({"ctrl": box, "val": val})
@@ -1218,7 +1294,8 @@ def run_visual_simulation(
             for i, val in enumerate(values):
                 left_pos = start_x + (i * gap)
                 box = ft.Container(
-                    content=ft.Text(str(val), size=20, weight="bold", color=ft.Colors.WHITE),
+                    content=ft.Text(str(val), size=20,
+                                    weight="bold", color=ft.Colors.WHITE),
                     width=80,
                     height=80,
                     bgcolor=ft.Colors.BLUE_500,
@@ -1226,7 +1303,8 @@ def run_visual_simulation(
                     border_radius=10,
                     left=left_pos,
                     top=start_y,
-                    animate_position=ft.Animation(1000, ft.AnimationCurve.EASE_IN_OUT),
+                    animate_position=ft.Animation(
+                        1000, ft.AnimationCurve.EASE_IN_OUT),
                 )
                 boxes.append({"ctrl": box, "val": val, "original_idx": i})
                 stack_controls.append(box)
@@ -1249,7 +1327,8 @@ def run_visual_simulation(
             _current_start_x = (_get_responsive_width() - content_w) / 2
 
             main_container.content.controls.append(
-                ft.Text(title_text, size=24, color=ft.Colors.CYAN, left=_current_start_x, top=start_y - 60)
+                ft.Text(title_text, size=24, color=ft.Colors.CYAN,
+                        left=_current_start_x, top=start_y - 60)
             )
             page.update()
             sleep(0.5)
@@ -1257,7 +1336,8 @@ def run_visual_simulation(
             # Width can change during run-mode resize; re-evaluate once before final placement.
             _current_start_x = (_get_responsive_width() - content_w) / 2
             for item in boxes:
-                item["ctrl"].left = _current_start_x + (item["target_idx"] * gap)
+                item["ctrl"].left = _current_start_x + \
+                    (item["target_idx"] * gap)
                 item["ctrl"].bgcolor = ft.Colors.GREEN_600
 
             page.update()
@@ -1265,7 +1345,8 @@ def run_visual_simulation(
 
         else:
             main_container.content = ft.Container(
-                content=ft.Text(f"No visual for step: {step_type}", size=22, color=_TEXT_PRIMARY),
+                content=ft.Text(
+                    f"No visual for step: {step_type}", size=22, color=_TEXT_PRIMARY),
                 alignment=ft.Alignment(0, 0),
                 expand=True,
             )
@@ -1273,6 +1354,3 @@ def run_visual_simulation(
             sleep(1.0)
 
     # End for
-
-
-

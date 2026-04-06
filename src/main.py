@@ -3732,9 +3732,7 @@ def main(page: ft.Page):
         if animation_controls.get("rendering"):
             return False
 
-        running_on_pyodide_web = bool(
-            getattr(page, "web", False)) and _is_pyodide_runtime()
-        effective_preview_only = bool(preview_only) or running_on_pyodide_web
+        effective_preview_only = bool(preview_only)
 
         idx = int(animation_controls.get("current_idx") or 0)
         idx = max(0, min(idx, len(steps) - 1))
@@ -3742,6 +3740,8 @@ def main(page: ft.Page):
         animation_controls["rendering"] = True
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
+        previous_web_fast_mode = bool(animation_controls.get("web_fast_mode"))
+        animation_controls["web_fast_mode"] = False
         animation_controls["preview_only"] = effective_preview_only
         _sync_sequence_overlay_ui()
         try:
@@ -3757,15 +3757,17 @@ def main(page: ft.Page):
                 return False
             if bool(getattr(page, "web", False)) and "thread" in str(ex).lower():
                 # Hosted web/Pyodide can reject thread workers.
-                # Fall back to preview-only rendering to keep controls responsive.
-                animation_controls["preview_only"] = True
+                # Run a fast inline render to keep UI responsive and still show visuals.
+                animation_controls["web_fast_mode"] = True
+                animation_controls["preview_only"] = bool(preview_only)
                 visual_engine.run_visual_simulation(
                     page, page_mode, animation_controls)
                 return True
             raise
         except NotImplementedError:
             if bool(getattr(page, "web", False)):
-                animation_controls["preview_only"] = True
+                animation_controls["web_fast_mode"] = True
+                animation_controls["preview_only"] = bool(preview_only)
                 visual_engine.run_visual_simulation(
                     page, page_mode, animation_controls)
                 return True
@@ -3773,6 +3775,7 @@ def main(page: ft.Page):
         finally:
             animation_controls["rendering"] = False
             animation_controls["preview_only"] = previous_preview_only
+            animation_controls["web_fast_mode"] = previous_web_fast_mode
             _sync_sequence_overlay_ui()
 
     async def _render_sequence_event() -> bool:
