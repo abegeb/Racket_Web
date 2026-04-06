@@ -75,6 +75,11 @@ def run_visual_simulation(
             while remaining > 0.0:
                 if _should_cancel():
                     raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
+                # Keep the current frame visible while paused.
+                while bool(animation_controls.get("paused")):
+                    if _should_cancel():
+                        raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
+                    time.sleep(0.02)
                 chunk = 0.02 if remaining > 0.02 else remaining
                 time.sleep(chunk)
                 remaining -= chunk
