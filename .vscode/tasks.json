@@ -1,0 +1,145 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "shell",
+			"label": "UV Sync",
+			"detail": "Sync project dependencies",
+			"command": "uv sync",
+			"problemMatcher": [],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run App (Desktop)",
+			"detail": "Run Flet desktop app",
+			"command": "uv run flet run",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run App (Web)",
+			"detail": "Run Flet web app",
+			"command": "uv run flet run --web",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (Default)",
+			"detail": "Full non-live suite (pr lane)",
+			"command": "uv run run-tests",
+			"problemMatcher": [],
+			"group": {
+				"kind": "test",
+				"isDefault": true
+			},
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (Core)",
+			"command": "uv run run-tests --lane core",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (E2E PR-safe)",
+			"command": "uv run run-tests --lane e2e",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"E2E_USE_PLAYWRIGHT": "1",
+					"E2E_HEADLESS": "1",
+					"E2E_OPEN_BROWSER": "0"
+				}
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (E2E headed)",
+			"command": "uv run run-tests --lane e2e",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}",
+				"env": {
+					"E2E_USE_PLAYWRIGHT": "1",
+					"E2E_HEADLESS": "0",
+					"E2E_OPEN_BROWSER": "1"
+				}
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (Live)",
+			"command": "uv run run-tests --lane live",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Run Tests (Coverage)",
+			"command": "uv run run-tests --lane all --coverage",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Check Syntax (AST)",
+			"command": "uv run check-syntax",
+			"problemMatcher": [],
+			"group": "test",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Compile .pyc",
+			"command": "uv run compile-pyc",
+			"problemMatcher": [],
+			"group": "build",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		},
+		{
+			"type": "shell",
+			"label": "Build Web (docs)",
+			"command": "uv run build-web",
+			"problemMatcher": [],
+			"group": "build",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			}
+		}
+	]
+}

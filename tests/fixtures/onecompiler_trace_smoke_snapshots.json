@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tests_map_even_range",
+    "group": "Tests",
+    "example": "map even?",
+    "onecompiler_source": "#lang racket/base\n(require racket/list)\n(require racket/trace)\n(define (rl-map . args) (apply map args))\n(trace rl-map)\n(rl-map even? '(0 3 6))\n(untrace rl-map)",
+    "trace_stdout": "> (rl-map even? '(0 3 6))\n<'(#t #f #t)\n'(#t #f #t)\n",
+    "expected": {
+      "types": ["map"],
+      "first_step": {
+        "func_name": "even?",
+        "out_values": [true, false, true]
+      }
+    }
+  },
+  {
+    "id": "listsanddisplay_cons_front",
+    "group": "ListsAndDisplay",
+    "example": "cons-front",
+    "onecompiler_source": "#lang racket/base\n(require racket/list)\n(require racket/trace)\n(define (rl-cons . args) (apply cons args))\n(trace rl-cons)\n(rl-cons 1 '(2 3 4))\n(untrace rl-cons)",
+    "trace_stdout": "> (rl-cons 1 '(2 3 4))\n<'(1 2 3 4)\n'(1 2 3 4)\n",
+    "expected": {
+      "types": ["cons"],
+      "first_step": {
+        "element": 1,
+        "out_values": [1, 2, 3, 4]
+      }
+    }
+  },
+  {
+    "id": "reducers_foldr_sum",
+    "group": "Reducers",
+    "example": "foldr-sum",
+    "onecompiler_source": "#lang racket/base\n(require racket/list)\n(require racket/trace)\n(define (rl-foldr . args) (apply foldr args))\n(trace rl-foldr)\n(rl-foldr + 0 '(1 2 3 4))\n(untrace rl-foldr)",
+    "trace_stdout": "> (rl-foldr + 0 '(1 2 3 4))\n<10\n10\n",
+    "expected": {
+      "types": ["foldr"],
+      "first_step": {
+        "op": "+",
+        "base": 0,
+        "values": [1, 2, 3, 4]
+      }
+    }
+  },
+  {
+    "id": "listsanddisplay_first_item",
+    "group": "ListsAndDisplay",
+    "example": "first-item",
+    "onecompiler_source": "#lang racket/base\n(require racket/list)\n(require racket/trace)\n(define (rl-first . args) (apply first args))\n(trace rl-first)\n(rl-first '(9 8 7))\n(untrace rl-first)",
+    "trace_stdout": "> (rl-first '(9 8 7))\n<9\n9\n",
+    "expected": {
+      "types": ["first"],
+      "first_step": {
+        "out_value": 9,
+        "values": [9, 8, 7]
+      }
+    }
+  },
+  {
+    "id": "listsanddisplay_show_list",
+    "group": "ListsAndDisplay",
+    "example": "display-list",
+    "onecompiler_source": "#lang racket/base\n(require racket/list)\n(require racket/trace)\n(define (rl-display . args) (apply display args))\n(trace rl-display)\n(rl-display '(1 2 3))\n(newline)\n(untrace rl-display)",
+    "trace_stdout": "> (rl-display '(1 2 3))\n<#<void>\n(1 2 3)\n",
+    "expected": {
+      "types": ["display"],
+      "first_step": {
+        "value": "(1 2 3)"
+      }
+    }
+  }
+]

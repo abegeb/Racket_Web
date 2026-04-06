@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="ListsAndDisplay" version="1.0"/>
+
+<example name="first-item">
+(first (list 9 8 7))
+</example>
+
+<example name="rest-items">
+(rest (list 9 8 7))
+</example>
+
+<example name="cons-front">
+(cons 1 (list 2 3 4))
+</example>
+
+<example name="show-text" v="1.1">
+(display "hi")
+</example>

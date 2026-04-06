@@ -1,0 +1,79 @@
+[project]
+name = "racket-list"
+version = "3.4.5"
+description = "RacketList main release | v3.4.5 | Flet v0.84.0"
+readme = "README.md"
+requires-python = ">=3.10,<=3.13"
+authors = [
+    { name = "Suharda Silva", email = "silvap@students.uni-marburg.de" },
+    { name = "Gebrekidan Berhe", email = "berheg@students.uni-marburg.de" }
+]
+dependencies = [
+  "flet==0.84.0"
+]
+
+[project.scripts]
+# build the web app after clearing Flet's stale Pyodide package hash
+build-web    = "racket_list._scripts:build_web"
+# canonical pytest entrypoint with named lanes (pr/core/e2e/live/all)
+run-tests    = "racket_list._scripts:run_tests"
+# syntax-check all src/ .py files using AST parsing (no .pyc written)
+check-syntax = "racket_list._scripts:check_syntax"
+# compile all src/ .py files to .pyc inside their __pycache__ dirs
+compile-pyc  = "racket_list._scripts:compile_pyc"
+# validate teacher-authored examples catalog before CI/build runs
+validate-examples = "racket_list._scripts:validate_examples_catalog"
+# local pre-push gate: syntax + examples + core + PR-safe headless e2e
+pr-pre-push = "racket_list._scripts:pr_pre_push"
+
+[build-system]
+requires      = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.flet]
+# org name in reverse domain name notation, e.g. "com.mycompany".
+# Combined with project.name to build bundle ID for iOS and Android apps
+org = "de.uni-marburg"
+
+# project display name that is used as an app title on Android and iOS home screens,
+# shown in window titles and about app dialogs on desktop.
+product = "racket-list"
+
+# company name to display in about app dialogs
+company = "uni-marburg"
+
+# copyright text to display in about app dialogs
+copyright = "Copyright (C) 2025 - Open Source"
+
+[tool.flet.app]
+path = "src"
+
+[tool.flet.compile]
+# compile app .py files to .pyc during every `flet build` (any platform)
+app = true
+
+[dependency-groups]
+dev = [
+    "flet[all]==0.84.0",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=5.0",
+  "pytest-mock>=3.14",
+  "playwright==1.49.1",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+flet = {extras = ["all"], version = "0.84.0"}
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+addopts = "-q"
+testpaths = ["tests"]
+markers = [
+  "onecompiler: marks tests that hit the live OneCompiler API over the network",
+  "e2e_live: marks Playwright UI tests that may hit real OneCompiler (manual/optional)",
+  "e2e: marks Playwright UI tests that are PR-safe (no real OneCompiler calls)",
+]

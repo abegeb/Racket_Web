@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Pipelines" version="1.0"/>
+
+<example name="map-square" v="1.1">
+(define (x y) (* y y))
+(map x (list 1 2 3 4))
+</example>
+
+<example name="filter-even">
+(filter even? (range 0 12 1))
+</example>
+
+<example name="take-first">
+(take (list 4 5 6 7) 3)
+</example>

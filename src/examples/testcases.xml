@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Tests" version="1.0"/>
+
+<example name="map sqr">
+(define (sqr x) (* x x))
+(map sqr (range 0 20 3))
+</example>
+
+<example name="map even?">
+(map even? (range 0 20 3))
+</example>
+
+<example name="cons list">
+(cons 1 (list 0 20 3))
+</example>
+
+<example name="cons range">
+(cons 1 (range 0 20 3))
+</example>

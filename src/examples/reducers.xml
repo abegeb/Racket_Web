@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Reducers" version="1.0">
+
+<example name="foldr-sum" v="1.2">
+(foldr + 0 (list 1 2 3 4))
+</example>
+
+<example name="foldl-product">
+(foldl * 1 (list 1 2 3 4))
+</example>
+
+<example name="foldr-alt-sum" version="1.3">
+(foldr + 0 (list 2 7 1 6))
+</example>
+
+</doc>

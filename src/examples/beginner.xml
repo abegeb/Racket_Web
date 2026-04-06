@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Basics" version="1.0"/>
+
+<example name="range" v="1.1">
+(filter even? (range 0 20 3))
+(define (x y) (* y y))
+(map x (list 1 2 3 4 5))
+</example>
+
+<example name="addition">
+(filter odd? (range 0 20 3))
+</example>
