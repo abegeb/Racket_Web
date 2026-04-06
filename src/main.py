@@ -4006,10 +4006,9 @@ def main(page: ft.Page):
         _sync_sequence_overlay_ui()
         try:
             if running_on_pyodide_web:
-                # Prefer the full visual engine on hosted web and shorten timing.
-                animation_controls["web_fast_mode"] = True
-                visual_engine.run_visual_simulation(
-                    page, page_mode, animation_controls)
+                # Pyodide is single-threaded; use cooperative sleeps so pause
+                # clicks are processed while animation playback is active.
+                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
             else:
                 await _run_blocking_with_runtime_fallback(
                     visual_engine.run_visual_simulation,
