@@ -4006,9 +4006,10 @@ def main(page: ft.Page):
         _sync_sequence_overlay_ui()
         try:
             if running_on_pyodide_web:
-                # Pyodide is single-threaded; use cooperative sleeps so pause
-                # clicks are processed while animation playback is active.
-                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
+                # Hosted web should keep the full visual-engine animation language
+                # (boxes, transitions, map/filter/fold visuals).
+                visual_engine.run_visual_simulation(
+                    page, page_mode, animation_controls)
             else:
                 await _run_blocking_with_runtime_fallback(
                     visual_engine.run_visual_simulation,
