@@ -3710,18 +3710,19 @@ def main(page: ft.Page):
         In that runtime we execute inline to keep play/render controls functional.
         """
 
-        running_on_pyodide_web = bool(
-            getattr(page, "web", False)) and _is_pyodide_runtime()
-        if running_on_pyodide_web:
-            return func(*args)
-
         try:
             return await asyncio.to_thread(func, *args)
         except RuntimeError as ex:
             if "thread" not in str(ex).lower():
                 raise
+            if bool(getattr(page, "web", False)):
+                # Never run long blocking loops inline on web runtimes.
+                raise
             return func(*args)
         except NotImplementedError:
+            if bool(getattr(page, "web", False)):
+                # Never run long blocking loops inline on web runtimes.
+                raise
             return func(*args)
 
     async def _render_sequence_step(*, preview_only: bool = False) -> bool:
@@ -3754,6 +3755,20 @@ def main(page: ft.Page):
         except RuntimeError as ex:
             if "__render_cancelled__" in str(ex):
                 return False
+            if bool(getattr(page, "web", False)) and "thread" in str(ex).lower():
+                # Hosted web/Pyodide can reject thread workers.
+                # Fall back to preview-only rendering to keep controls responsive.
+                animation_controls["preview_only"] = True
+                visual_engine.run_visual_simulation(
+                    page, page_mode, animation_controls)
+                return True
+            raise
+        except NotImplementedError:
+            if bool(getattr(page, "web", False)):
+                animation_controls["preview_only"] = True
+                visual_engine.run_visual_simulation(
+                    page, page_mode, animation_controls)
+                return True
             raise
         finally:
             animation_controls["rendering"] = False
