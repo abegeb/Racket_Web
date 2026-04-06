@@ -3731,13 +3731,17 @@ def main(page: ft.Page):
         if animation_controls.get("rendering"):
             return False
 
+        running_on_pyodide_web = bool(
+            getattr(page, "web", False)) and _is_pyodide_runtime()
+        effective_preview_only = bool(preview_only) or running_on_pyodide_web
+
         idx = int(animation_controls.get("current_idx") or 0)
         idx = max(0, min(idx, len(steps) - 1))
         animation_controls["current_idx"] = idx
         animation_controls["rendering"] = True
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
-        animation_controls["preview_only"] = bool(preview_only)
+        animation_controls["preview_only"] = effective_preview_only
         _sync_sequence_overlay_ui()
         try:
             await _run_blocking_with_runtime_fallback(
