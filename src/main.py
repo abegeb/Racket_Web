@@ -4000,11 +4000,16 @@ def main(page: ft.Page):
         animation_controls["rendering"] = True
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
+        previous_web_fast_mode = bool(animation_controls.get("web_fast_mode"))
         animation_controls["preview_only"] = effective_preview_only
+        animation_controls["web_fast_mode"] = False
         _sync_sequence_overlay_ui()
         try:
             if running_on_pyodide_web:
-                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
+                # Prefer the full visual engine on hosted web and shorten timing.
+                animation_controls["web_fast_mode"] = True
+                visual_engine.run_visual_simulation(
+                    page, page_mode, animation_controls)
             else:
                 await _run_blocking_with_runtime_fallback(
                     visual_engine.run_visual_simulation,
@@ -4017,17 +4022,20 @@ def main(page: ft.Page):
             if "__render_cancelled__" in str(ex):
                 return False
             if bool(getattr(page, "web", False)) and "thread" in str(ex).lower():
+                # Fallback only when thread-backed visual engine cannot run.
                 await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
                 return True
             raise
         except NotImplementedError:
             if bool(getattr(page, "web", False)):
+                # Fallback only when thread-backed visual engine cannot run.
                 await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
                 return True
             raise
         finally:
             animation_controls["rendering"] = False
             animation_controls["preview_only"] = previous_preview_only
+            animation_controls["web_fast_mode"] = previous_web_fast_mode
             _sync_sequence_overlay_ui()
 
     async def _render_sequence_event() -> bool:

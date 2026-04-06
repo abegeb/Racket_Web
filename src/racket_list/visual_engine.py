@@ -71,6 +71,13 @@ def run_visual_simulation(
 
     def sleep(seconds: float) -> None:
         if web_fast_mode:
+            remaining = max(0.0, float(seconds)) * 0.22
+            while remaining > 0.0:
+                if _should_cancel():
+                    raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
+                chunk = 0.02 if remaining > 0.02 else remaining
+                time.sleep(chunk)
+                remaining -= chunk
             if _should_cancel():
                 raise RuntimeError(_RENDER_CANCELLED_SENTINEL)
             return
