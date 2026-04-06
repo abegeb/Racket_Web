@@ -3703,13 +3703,6 @@ def main(page: ft.Page):
                 nav_enabled and idx < (total - 1)) else ft.Colors.BLUE_GREY_400
             _safe_control_update(next_btn, "next_btn")
 
-    async def _render_sequence_step(*, preview_only: bool = False) -> bool:
-        steps = animation_controls.get("steps") or []
-        if not steps:
-            return False
-        if animation_controls.get("rendering"):
-            return False
-
     async def _run_blocking_with_runtime_fallback(func, *args):
         """Run blocking work in a thread when supported, otherwise inline.
 
@@ -3730,6 +3723,13 @@ def main(page: ft.Page):
             return func(*args)
         except NotImplementedError:
             return func(*args)
+
+    async def _render_sequence_step(*, preview_only: bool = False) -> bool:
+        steps = animation_controls.get("steps") or []
+        if not steps:
+            return False
+        if animation_controls.get("rendering"):
+            return False
 
         idx = int(animation_controls.get("current_idx") or 0)
         idx = max(0, min(idx, len(steps) - 1))
