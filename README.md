@@ -4,7 +4,7 @@ A visual learning tool for building Racket expressions and exploring how list op
 
 **Python · Flet · Racket · Pyodide · GitHub Pages**
 
-[Try the web app](https://abegeb.github.io/Racket_Web/) · [Releases and downloads](https://github.com/abegeb/Racket_Web/releases)
+[Try the web app](https://gebrekidan-berhe.github.io/Racket_Web/) · [Releases and downloads](https://github.com/gebrekidan-berhe/Racket_Web/releases)
 
 ## Desktop downloads
 
