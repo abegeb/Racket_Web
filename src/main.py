@@ -3155,15 +3155,17 @@ def main(page: ft.Page):
         except Exception as ex:
             _log_ui(f"_log_onecompiler_response failed: {ex}")
 
-    def _format_onecompiler_for_display(result_dict: dict) -> tuple[str, str, str]:
-        """Map pure display formatting output to Flet color values.
+    def _show_onecompiler_result(result_dict: dict) -> str:
+        """Display service warnings separately from Racket errors in Check and Run.
 
         Traceability: REQ-UI-FUNC-016..019.
         """
 
         status, details, color_key = _format_onecompiler_for_display_pure(result_dict)
-        ui_color = ft.Colors.GREEN_700 if color_key == "green" else ft.Colors.RED_ACCENT_700
-        return status, details, ui_color
+        level = {"green": "success", "amber": "warning", "red": "error"}[color_key]
+        text = status + ("\n\n" + details if details else "")
+        _set_eval_display(text, level=level)
+        return text
 
     _TRACE_BUILTINS = {
         "even?",
@@ -3254,7 +3256,11 @@ def main(page: ft.Page):
             return _onecompiler_http_exception_result(getattr(e, "code", None), str(getattr(e, "reason", "")), body)
         except urllib.error.URLError as e:
             _log_onecompiler_response(payload, {"url_error": str(getattr(e, "reason", e))}, note="URLError")
+            if isinstance(e.reason, TimeoutError):
+                return _onecompiler_timeout_result(timeout_sec)
             return _onecompiler_url_error_result(str(getattr(e, "reason", e)))
+        except TimeoutError:
+            return _onecompiler_timeout_result(timeout_sec)
         except Exception as e:
             _log_onecompiler_response(payload, {"unexpected": str(e)}, note="Exception")
             return _onecompiler_url_error_result(f"Unexpected Error: {e}")
@@ -3314,27 +3320,11 @@ def main(page: ft.Page):
 
         if status < 200 or status >= 300:
             _log_onecompiler_response(payload, {"http_error": status, "body": body_text, "url": web_target_url}, note="Web HTTP error")
-            if status == 403 and "1010" in str(body_text or ""):
-                return {
-                    "isValid": False,
-                    "message": "OneCompiler blocked the request (Cloudflare 1010). Try another network or VPN.",
-                    "simulatedEvaluation": body_text,
-                    "errorLineIndex": None,
-                }
             if status == 403:
-                return {
-                    "isValid": False,
-                    "message": (
-                        "OneCompiler request blocked in web mode (HTTP 403). "
-                        "If this is a static web build, configure ONECOMPILER_WEB_PROXY_URL "
-                        "to a CORS-enabled proxy endpoint."
-                    ),
-                    "simulatedEvaluation": body_text,
-                    "errorLineIndex": None,
-                }
-            return {
-                **_onecompiler_http_status_result(status, body_text),
-            }
+                return _onecompiler_http_exception_result(
+                    status, "Forbidden. Check that the proxy allows this site.", body_text
+                )
+            return _onecompiler_http_status_result(status, body_text)
 
         try:
             data = json.loads(body_text or "{}")
@@ -4470,10 +4460,7 @@ def main(page: ft.Page):
 
         onecompiler_result = await check_syntax_action_onecompiler_trace(expression_lines)
 
-        status_text, details_text, color = _format_onecompiler_for_display(onecompiler_result)
-        final_text = status_text + ("\n\n" + details_text if details_text else "")
-
-        _set_eval_display(final_text, level=("success" if onecompiler_result.get("isValid") else "error"))
+        final_text = _show_onecompiler_result(onecompiler_result)
 
         if not onecompiler_result.get("isValid") and onecompiler_result.get("errorLineIndex") is not None:
             highlighted_error_line_ref.current = onecompiler_result.get("errorLineIndex")
@@ -4525,10 +4512,7 @@ def main(page: ft.Page):
 
         onecompiler_result = await check_syntax_action_onecompiler(code_to_check)
 
-        status_text, details_text, color = _format_onecompiler_for_display(onecompiler_result)
-        final_text = status_text + ("\n\n" + details_text if details_text else "")
-
-        _set_eval_display(final_text, level=("success" if onecompiler_result.get("isValid") else "error"))
+        final_text = _show_onecompiler_result(onecompiler_result)
 
         if not onecompiler_result.get("isValid") and onecompiler_result.get("errorLineIndex") is not None:
             highlighted_error_line_ref.current = onecompiler_result.get("errorLineIndex")

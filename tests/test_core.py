@@ -829,3 +829,28 @@ def test_oc_p1_err_005_processing_error_result_contract():
     err = onecompiler_processing_error_result(ValueError("bad json"))
     assert err["isValid"] is False
     assert "Processing Error" in err["message"]
+
+
+@pytest.mark.parametrize("failure", [
+    onecompiler_timeout_result(10),
+    onecompiler_web_fetch_error_result("Failed to fetch", using_proxy=True),
+    onecompiler_url_error_result("connection reset"),
+    onecompiler_http_status_result(502, "<html>gateway</html>"),
+    onecompiler_http_exception_result(403, "Forbidden", "Origin not allowed"),
+    onecompiler_processing_error_result(ValueError("invalid JSON")),
+])
+def test_service_failure_warns_without_blaming_racket_code(failure):
+    status, details, color = format_onecompiler_for_display(failure)
+    assert "OneCompiler" in status
+    assert details == failure["message"]
+    assert color == "amber"
+    assert failure["isValid"] is False
+    assert failure["errorLineIndex"] is None
+
+
+def test_real_racket_error_still_uses_compiler_diagnostic():
+    result = parse_onecompiler_response_data({"stderr": "main.rkt:3:1: bad syntax"})
+    status, details, color = format_onecompiler_for_display(result)
+    assert "issue in your code" in status
+    assert "bad syntax" in details
+    assert color == "red"

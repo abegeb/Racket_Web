@@ -415,6 +415,9 @@ def format_onecompiler_for_display(result_dict: Dict) -> Tuple[str, str, str]:
 
     Color is a string so callers outside Flet can still test it. UI can map it to theme.
     """
+    if result_dict.get("serviceError"):
+        return "OneCompiler could not evaluate this expression.", result_dict["message"], "amber"
+
     ok = bool(result_dict.get("isValid"))
     if ok:
         raw_out = result_dict.get("simulatedEvaluation") or ""
@@ -570,18 +573,24 @@ def parse_onecompiler_response_data(
     }
 
 
+def _service_error(message: str, body: str | None = None) -> Dict:
+    """Keep transport failures separate from Racket diagnostics."""
+    return {
+        "isValid": False,
+        "serviceError": True,
+        "message": message,
+        "simulatedEvaluation": body,
+        "errorLineIndex": None,
+    }
+
+
 def onecompiler_http_status_result(status: int, body_text: str | None) -> Dict:
     """Build standardized non-2xx HTTP failure payload for OneCompiler.
 
     Traceability:
     - REQ-CORE-FUNC-002: actionable HTTP failure feedback.
     """
-    return {
-        "isValid": False,
-        "message": f"OneCompiler API request failed - {status}",
-        "simulatedEvaluation": body_text,
-        "errorLineIndex": None,
-    }
+    return _service_error(f"OneCompiler API request failed - {status}", body_text)
 
 
 def onecompiler_processing_error_result(exc: Exception) -> Dict:
@@ -590,12 +599,7 @@ def onecompiler_processing_error_result(exc: Exception) -> Dict:
     Traceability:
     - REQ-CORE-FUNC-002: robust malformed-response handling.
     """
-    return {
-        "isValid": False,
-        "message": f"Processing Error: {exc}",
-        "simulatedEvaluation": None,
-        "errorLineIndex": None,
-    }
+    return _service_error(f"Processing Error: {exc}")
 
 
 def onecompiler_http_exception_result(code: int | None, reason: str | None, body_text: str | None) -> Dict:
@@ -606,18 +610,8 @@ def onecompiler_http_exception_result(code: int | None, reason: str | None, body
     - REQ-CORE-POL-002: normalized HTTP exception handling contract.
     """
     if code == 403 and "1010" in str(body_text or ""):
-        return {
-            "isValid": False,
-            "message": "OneCompiler blocked the request (Cloudflare 1010). Try another network or VPN.",
-            "simulatedEvaluation": body_text,
-            "errorLineIndex": None,
-        }
-    return {
-        "isValid": False,
-        "message": f"HTTP Error: {code} {reason}",
-        "simulatedEvaluation": body_text,
-        "errorLineIndex": None,
-    }
+        return _service_error("OneCompiler blocked the request (Cloudflare 1010).", body_text)
+    return _service_error(f"HTTP Error: {code} {reason}", body_text)
 
 
 def onecompiler_url_error_result(reason: str) -> Dict:
@@ -626,12 +620,7 @@ def onecompiler_url_error_result(reason: str) -> Dict:
     Traceability:
     - REQ-CORE-FUNC-002: consistent network-failure messaging.
     """
-    return {
-        "isValid": False,
-        "message": f"Network Error: {reason}",
-        "simulatedEvaluation": None,
-        "errorLineIndex": None,
-    }
+    return _service_error(f"Network Error: {reason}")
 
 
 def onecompiler_timeout_result(timeout_sec: float) -> Dict:
@@ -640,12 +629,7 @@ def onecompiler_timeout_result(timeout_sec: float) -> Dict:
     Traceability:
     - REQ-CORE-FUNC-002: timeout-specific feedback contract.
     """
-    return {
-        "isValid": False,
-        "message": f"Network Error: timed out after {timeout_sec}s",
-        "simulatedEvaluation": None,
-        "errorLineIndex": None,
-    }
+    return _service_error(f"The request timed out after {timeout_sec}s. Check your connection and try again.")
 
 
 def onecompiler_web_fetch_error_result(err_text: str, *, using_proxy: bool) -> Dict:
@@ -659,21 +643,15 @@ def onecompiler_web_fetch_error_result(err_text: str, *, using_proxy: bool) -> D
     if "failed to fetch" in text.lower():
         if using_proxy:
             msg = (
-                "Network Error: Failed to fetch. "
-                "Web proxy endpoint is unreachable or blocked. Verify "
-                "ONECOMPILER_WEB_PROXY_URL and proxy CORS settings."
+                "The web proxy endpoint is unreachable or blocked. "
+                "Check your connection or ask the site owner to verify the proxy allows this site."
             )
         else:
             msg = (
                 "Network Error: Failed to fetch. Browser blocked direct OneCompiler calls in web mode. "
                 "Set ONECOMPILER_WEB_PROXY_URL to a CORS-enabled proxy endpoint for web builds."
             )
-        return {
-            "isValid": False,
-            "message": msg,
-            "simulatedEvaluation": None,
-            "errorLineIndex": None,
-        }
+        return _service_error(msg)
 
     return onecompiler_url_error_result(text)
 

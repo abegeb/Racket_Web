@@ -1,3 +1,6 @@
+# macOS Finder metadata
+.DS_Store
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -122,6 +125,7 @@ celerybeat.pid
 # Environments
 .env
 .venv
+.venv-cloud-backup/
 .venv.pre-portfolio-backup/
 env/
 venv/
