@@ -109,6 +109,85 @@ def test_beginner_mode_rejects_nested_list_sources():
         set_beginner_mode(False)
 
 
+def test_beginner_mode_allows_define_value_list_source():
+    try:
+        set_beginner_mode(True)
+        line = [
+            {"label": "define", "category": "keyword"},
+            {"label": "x", "category": "variable"},
+            {"label": "list", "category": "keyword"},
+            {"label": "1", "category": "number"},
+            {"label": "2", "category": "number"},
+        ]
+        res = validate_line(line)
+        assert res.ok is True
+    finally:
+        set_beginner_mode(False)
+
+
+def test_beginner_mode_allows_display_value_list_source():
+    try:
+        set_beginner_mode(True)
+        line = [
+            {"label": "display", "category": "keyword"},
+            {"label": "list", "category": "keyword"},
+            {"label": "1", "category": "number"},
+        ]
+        res = validate_line(line)
+        assert res.ok is True
+    finally:
+        set_beginner_mode(False)
+
+
+def test_beginner_mode_rejects_define_value_list_containing_list_token():
+    try:
+        set_beginner_mode(True)
+        line = [
+            {"label": "define", "category": "keyword"},
+            {"label": "x", "category": "variable"},
+            {"label": "list", "category": "keyword"},
+            {"label": "list", "category": "keyword"},
+        ]
+        res = validate_line(line)
+        assert res.ok is False
+        assert "nested lists" in (res.message or "")
+    finally:
+        set_beginner_mode(False)
+
+
+def test_beginner_mode_rejects_define_value_list_with_mixed_nested_list_token():
+    try:
+        set_beginner_mode(True)
+        line = [
+            {"label": "define", "category": "keyword"},
+            {"label": "x", "category": "variable"},
+            {"label": "list", "category": "keyword"},
+            {"label": "1", "category": "number"},
+            {"label": "list", "category": "keyword"},
+            {"label": "0", "category": "number"},
+        ]
+        res = validate_line(line)
+        assert res.ok is False
+        assert "nested lists" in (res.message or "")
+    finally:
+        set_beginner_mode(False)
+
+
+def test_beginner_mode_rejects_display_value_list_containing_list_token():
+    try:
+        set_beginner_mode(True)
+        line = [
+            {"label": "display", "category": "keyword"},
+            {"label": "list", "category": "keyword"},
+            {"label": "list", "category": "keyword"},
+        ]
+        res = validate_line(line)
+        assert res.ok is False
+        assert "nested lists" in (res.message or "")
+    finally:
+        set_beginner_mode(False)
+
+
 def test_beginner_mode_rejects_range_with_more_than_7_outputs():
     try:
         set_beginner_mode(True)

@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import os
 from typing import Iterable
 
 from racket_list.custom_inputs import (
@@ -75,6 +76,9 @@ _PILL_BY_ID: dict[str, dict] = {str(p.get("id") or ""): p for p in PILLS}
 
 
 def default_examples_dir() -> Path:
+    env_dir = str(os.environ.get("RACKETLIST_EXAMPLES_DIR") or "").strip()
+    if env_dir:
+        return Path(env_dir)
     return Path(__file__).resolve().parents[1] / "examples"
 
 

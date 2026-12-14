@@ -257,13 +257,22 @@ def _enforce_beginner_mode_constraints(line: list[dict]) -> ValidationResult:
         return ValidationResult(ok=True, expected_categories=set())
 
     labels = [str(p.get("label") or "") for p in line]
-    list_idx = next((i for i, lbl in enumerate(labels) if lbl == "list"), None)
-    if list_idx is not None and list_idx > 0:
-        return ValidationResult(
-            ok=False,
-            expected_categories=set(),
-            message="Beginner mode: nested lists are not allowed.",
-        )
+    list_positions = [i for i, lbl in enumerate(labels) if lbl == "list"]
+    if list_positions:
+        first_list_idx = list_positions[0]
+        if _is_beginner_nested_list_position(line, first_list_idx):
+            return ValidationResult(
+                ok=False,
+                expected_categories=set(),
+                message="Beginner mode: nested lists are not allowed.",
+            )
+        # A second list token means a list nested inside another list expression.
+        if len(list_positions) > 1:
+            return ValidationResult(
+                ok=False,
+                expected_categories=set(),
+                message="Beginner mode: nested lists are not allowed.",
+            )
 
     for idx, pill in enumerate(line):
         if str(pill.get("label") or "") != "range":
@@ -303,6 +312,26 @@ def _enforce_beginner_mode_constraints(line: list[dict]) -> ValidationResult:
             )
 
     return ValidationResult(ok=True, expected_categories=set())
+
+
+def _is_beginner_nested_list_position(line: list[dict], list_idx: int) -> bool:
+    """Return True when a list token is used as a nested list in beginner mode.
+
+    Beginner mode still allows list as a direct value expression starter
+    (for example after `define <var>`). It rejects list when used as:
+    - a list-source argument of another head form
+    - a nested value inside an already-open list tail
+    """
+
+    if list_idx <= 0:
+        return False
+
+    prefix = line[:list_idx]
+    prefix_labels = [str(p.get("label") or "") for p in prefix]
+    if "list" in prefix_labels[1:]:
+        return True
+
+    return _expects_list_expression_next(prefix)
 
 
 def _allowed_value_start_categories() -> set[Category]:
@@ -752,6 +781,22 @@ def allowed_next_categories(current_line: list[dict]) -> set[Category]:
             return _allowed_list_expression_start_categories()
         if len(current_line) >= 3 and current_line[2].get("label") == "range":
             return _range_progression_by_key("filter_map", len(current_line))
+        if len(current_line) >= 3 and current_line[2].get("label") == "map":
+            if len(current_line) == 3:
+                return _allowed_map_callable_categories()
+            if len(current_line) == 4:
+                return _allowed_list_expression_start_categories()
+            if len(current_line) >= 5 and current_line[4].get("label") == "range":
+                # Normalize to the same progression indices as a direct filter+range path.
+                # Example: [filter pred map fn range] (len=5) corresponds to len=3 in filter_map.
+                return _range_progression_by_key("filter_map", len(current_line) - 2)
+            nested_map_source = _nested_list_tail_allowed(
+                current_line[2:],
+                when_not_full={"variable", "number", "string", "bool_null", "keyword"},
+            )
+            if nested_map_source:
+                return nested_map_source
+            return set()
         nested = _nested_list_tail_allowed(
             current_line,
             when_not_full=_allowed_list_expression_start_categories(),
@@ -1034,15 +1079,15 @@ def validate_program(all_lines: list[list[dict]]) -> ValidationResult:
         if func_param_by_line:
             allowed_scoped_vars.add(func_param_by_line)
 
-        # Minimal nesting support: if this line contains a nested (map ...) form
-        # (represented pill-by-pill as ... 'map' <var> ...), then that <var>
-        # is a *function reference* and should be checked against defined_funcs.
-        nested_map_func_arg_idx: int | None = None
-        if any(p.get("category") == "function" and p.get("label") in {"foldr", "foldl"} for p in line[:1]):
-            for i, p in enumerate(line):
-                if p.get("category") == "function" and p.get("label") == "map":
-                    nested_map_func_arg_idx = i + 1
-                    break
+        # Minimal nesting support: if this line contains a (map ...) form,
+        # the callable slot immediately after `map` is a function reference
+        # and must resolve against previously defined functions.
+        nested_map_func_arg_indices: set[int] = set()
+        for i, p in enumerate(line):
+            if p.get("category") == "function" and p.get("label") == "map":
+                arg_idx = i + 1
+                if arg_idx < len(line) and line[arg_idx].get("category") == "variable":
+                    nested_map_func_arg_indices.add(arg_idx)
 
         # Enforce defined-before-use for variables and user-defined function calls.
         for idx, pill in enumerate(line):
@@ -1099,7 +1144,7 @@ def validate_program(all_lines: list[list[dict]]) -> ValidationResult:
                 continue
 
             # Non-head variables must be defined (or be the function param in scope).
-            if nested_map_func_arg_idx is not None and idx == nested_map_func_arg_idx:
+            if idx in nested_map_func_arg_indices:
                 if name not in defined_funcs:
                     return ValidationResult(
                         ok=False,

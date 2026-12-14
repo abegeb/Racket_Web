@@ -11,7 +11,7 @@ Traceability:
 """
 
 # Compile-time project version used by the UI release badge.
-__version__ = "3.4.5"
+__version__ = "3.5.0"
 
 from .core import (
     generate_racket_code_for_line,

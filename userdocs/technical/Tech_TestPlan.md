@@ -1,7 +1,7 @@
 # Tech Test Plan
 
 Title: Tech Test Plan
-Version: 2.8.5
+Version: 2.8.7
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
 Last updated: 2026-04-06
@@ -14,6 +14,8 @@ Test strategy focusing on the builder UX, code generation, UV/Flet builds, and a
 - Local syntax check behavior
 - Run-mode visualisation coverage (animations for range/map/filter/sort/take; cons/first/rest/empty?; folds; display) - traced when available, deterministic fallback otherwise; visuals include scan cursors and consistent map styling across callable types, keep/drop styling for filter, accumulator progression for folds, map predicate outputs rendered as `#t`/`#f`, and state reset between runs
 - Run-sequence control semantics (event-boundary play-start policy + skip-preview behavior + cooperative render cancellation expectations)
+- Filter nested-map progression semantics (callable slot + list-source slot continuation under `(filter ... (map ... ...))`)
+- Bracket overlay correctness driven by generated code-view parentheses (pair extraction, span mapping, define-skip policy, and color conflict fallback cycling)
 - Basic build verification (web and desktop)
 - Automated tests (pytest) for core helpers, OneCompiler integration, and trace parsing
 	- Trace backend unit tests (pure): traced source generation, token substitution, `_id` shape, and stdout trace parsing (ordered events + aggregation).
@@ -44,14 +46,18 @@ Test strategy focusing on the builder UX, code generation, UV/Flet builds, and a
 	- Beginner-mode policy tests for nested-list rejection, literal-range negative/zero-step rejection, and output-cap normalization constraints: `tests/test_list_constraints.py` and `tests/test_e2e_custom_number_bulk_spawn.py`.
 	- Predicate catalog contract for parity and type/sign dropdown sets (`even?`/`odd?` and `number?`, `integer?`, `positive?`, `negative?`, `string?`): `tests/test_pills_catalog_contract.py`.
 	- Contract tests for E2E action responses/errors: `tests/test_e2e_hook_actions_contract.py`.
+	- PR-safe E2E examples import coverage is wired to test-owned fixtures under `tests/fixtures/examples` via `RACKETLIST_EXAMPLES_DIR` in the E2E server fixture.
 	- Unit tests for examples loader parsing/mapping/validation: `tests/test_examples_loader.py`.
 	  - Includes strict XML policy checks for paired-doc wrapper semantics and paired example tags.
+	  - Uses test-owned fixtures (`tmp_path`) so assertions remain independent from mutable course examples.
 	- Contract tests for builder mutation rollback/transaction behavior: `tests/test_builder_mutation_transaction_contract.py`.
 	- Pill catalog contract tests for template integrity: `tests/test_pills_catalog_contract.py`.
 	- High-risk rules-engine contract tests (branch/edge characterization before refactor): `tests/test_rules_high_risk_contract.py`.
 	- Transition-contract tests for declarative rules refactor safety: `tests/test_rules_transition_contract.py`.
 	- Unit tests for rulebook behavior: `tests/test_rules.py` (includes mode-gated `sort` + nested list comparator coverage for beginner mode OFF/ON).
+	- Transition contract tests for nested map callable/list-source progression under filter flows: `tests/test_rules_transition_contract.py`.
 	- Unit tests for custom input rules: `tests/test_custom_inputs.py`.
+	- Unit tests for bracket overlay pair/span/color logic: `tests/test_bracket_overlay.py`.
 	- Live OneCompiler integration test: `tests/test_onecompiler_live.py`.
 	- PR-safe E2E smoke (test-only hook): `tests/test_e2e_ui_smoke.py`.
 	- Manual/live E2E smoke (may call OneCompiler): `tests/test_e2e_ui_onecompiler_live.py`.
@@ -101,9 +107,10 @@ Test strategy focusing on the builder UX, code generation, UV/Flet builds, and a
 		- Pin browser channel (Windows): `E2E_PLAYWRIGHT_CHANNEL=msedge` or `chrome`.
 		- Enable harness debug logging: `E2E_DEBUG=1`.
 - CI guidance:
-	- Default CI profile should run only pure/unit tests (e.g. `tests/test_core.py`).
+	- PR gate workflow: `.github/workflows/test.yml` runs syntax, examples validation, and `uv run pr-pre-push` across Python 3.10-3.13.
+	- Deep nightly/dispatch workflow: `.github/workflows/coverage.yml` runs `uv run run-tests --lane all --coverage` plus animation/trace branch gate.
 	- Live OneCompiler tests are intended for local/manual runs and may be skipped when offline.
-	- E2E tests are optional/nightly.
+	- E2E tests are PR-safe by default and remain deterministic via E2E hook/stub paths.
 
 ## E2E automation note
 
@@ -120,6 +127,7 @@ Related docs:
 - [Document Registry](../Document_Registry.md)
 
 Changelog:
+- 2.8.6 (2026-04-06): Add CI workflow gate documentation (`test.yml`, `coverage.yml`) and expand scope/coverage notes for filter nested-map progression and code-view-driven bracket overlay tests.
 - 2.8.5 (2026-04-06): Extend coverage inventory for beginner-mode range normalization/negative-value constraints and split predicate catalog contract (parity + type/sign dropdown sets).
 - 2.8.4 (2026-04-05): Add coverage notes for map top-label rendering contract, cons+range source-path/codegen regressions, beginner-mode nested/range policy tests, and predicate dropdown contract coverage.
 - 2.8.3 (2026-04-05): Add explicit adapter coverage note for trace-driven map hint inference and contextual ambiguity fallback (`x -> f(x)`).
@@ -151,6 +159,3 @@ Changelog:
 - 0.1.1 (2025-09-27): Added Related docs and Changelog sections.
 - 0.1.0 (2025-09-27): Initial draft.
 - 2.0.1 (2026-01-14): Clarify PR-safe E2E is hook-only by default; Playwright automation is opt-in.
-
-
-

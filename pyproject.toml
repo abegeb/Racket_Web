@@ -1,7 +1,7 @@
 [project]
 name = "racket-list"
-version = "3.4.5"
-description = "RacketList main release | v3.4.5 | Flet v0.84.0"
+version = "3.5.0"
+description = "RacketList main release | v3.5.0 | Flet v0.84.0"
 readme = "README.md"
 requires-python = ">=3.10,<=3.13"
 authors = [
@@ -29,6 +29,10 @@ pr-pre-push = "racket_list._scripts:pr_pre_push"
 [build-system]
 requires      = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["racket_list*"]
 
 [tool.flet]
 # org name in reverse domain name notation, e.g. "com.mycompany".

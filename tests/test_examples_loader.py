@@ -12,8 +12,16 @@ from racket_list.examples_loader import (
 )
 
 
-def test_examples_catalog_loads_default_file_and_examples():
-    groups = load_examples_catalog()
+def test_examples_catalog_loads_test_owned_examples(tmp_path: Path):
+    content = """<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<doc name=\"Basics\" version=\"1.0\"/>
+<example name=\"range\" v=\"1.1\">(filter even? (range 0 20 3))</example>
+<example name=\"addition\">(+ 1 2)</example>
+"""
+    sample = tmp_path / "basics.xml"
+    sample.write_text(content, encoding="utf-8")
+
+    groups = load_examples_catalog(tmp_path)
 
     assert groups
     basics = next((g for g in groups if g.name == "Basics"), None)

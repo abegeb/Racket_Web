@@ -17,3 +17,8 @@
 <example name="cons range">
 (cons 1 (range 0 20 3))
 </example>
+
+<example name="filter even map range">
+(define (item x) (* x x))
+(filter even? (map item (range 0 20 3)))
+</example>

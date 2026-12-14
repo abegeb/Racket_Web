@@ -1,10 +1,10 @@
 # Tech Architecture
 
 Title: Tech Architecture
-Version: 2.8.0
+Version: 2.8.2
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
-Last updated: 2026-04-05
+Last updated: 2026-04-06
 Summary:
 Overview of the app architecture, state, and primary flows.
 
@@ -17,11 +17,13 @@ Overview of the app architecture, state, and primary flows.
 - Shared constants: `src/racket_list/constants.py`.
 - State: `expression_lines` (list of lines, each a list of pill specs), `page_mode`, highlight refs.
 - Rendering: `render_expression_lines_ui()` builds line UIs and highlights.
+- Expression bracket overlays: computed from generated code-view parentheses and rendered as a separate non-interactive top overlay layer so drag/drop/select hitboxes remain unchanged.
 - Actions: add/remove lines, remove pill, drag/drop handlers, syntax check, clear, mode switch.
 
 ## Rulebook (grammar enforcement)
 - `src/racket_list/rules.py` is the single source of truth for allowed next-pill categories.
 - `src/main.py` uses `validate_append()` for drop acceptance and `allowed_next_categories()` to render hint dots.
+- Program-level variable checks in `validate_program()` enforce function-reference slots for higher-order callables, including nested `(map ...)` callable positions used inside `filter`/`map`/`fold` flows.
 - Nested list: when a `list` keyword appears after the head symbol, it is treated as starting a nested `(list ...)` form;
 	subsequent pills are interpreted as list arguments until the line ends.
 - Mode-gated `sort` comparator after nested list:
@@ -66,6 +68,8 @@ Pill templates vs instances:
 - Event-end playback policy: pressing Play after event-end advances to the next event and wraps to index `0` from the last event; mid-event pause resumes the same event.
 - Skip-preview policy: Back/Next while paused cancels any in-flight render, updates event index, then renders a preview-only first frame/heading for the selected event (`animation_controls["preview_only"]`) without autoplay.
 - Replay/resize safety: replay and resize rerenders invalidate in-flight renders via epoch bump and wait for rendering to become idle before rerendering.
+- Async render path: run-sequence event rendering now awaits cooperative async animation execution in `racket_list.visual_engine` (`run_visual_simulation_async(...)`) instead of thread handoff, improving pause responsiveness under deployed web runtimes.
+- Web fallback gating: deployed web preview-only fallback is now gated by renderer capability and not forced when async cooperative rendering is available.
 
 ### Run Sequence Controller Contract
 
@@ -124,6 +128,8 @@ Related docs:
 - [Document Registry](../Document_Registry.md)
 
 Changelog:
+- 2.8.2 (2026-04-06): Document cooperative async run-animation renderer integration and web fallback gating updates for deployed pause/play responsiveness.
+- 2.8.1 (2026-04-06): Add code-view-driven bracket overlay architecture notes (separate top overlay layer) and document nested map callable function-reference validation in `validate_program()`.
 - 2.8.0 (2026-04-05): Expand run-sequence controller architecture with explicit state-shape contract, event-boundary semantics, unified render-entry flow, and cooperative render-cancellation rationale.
 - 2.7.9 (2026-04-05): Update Examples Loader architecture notes for grouped flat-list navigation, import-success feedback parity, and strict XML wrapper/tag validation rules.
 - 2.7.8 (2026-04-05): Add examples loader architecture notes (launcher/popup flow, code-text parsing, import semantics, single-doc tag policy, and E2E import action).

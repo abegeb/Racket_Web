@@ -153,3 +153,104 @@ def test_define_ambiguous_prefix_contract_allows_both_paths_until_body_decides()
         ]
     ]
     assert validate_program(program_func).ok is True
+
+
+def test_filter_map_transition_contract_callable_slot():
+    line = [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("map", "function", id="func-map"),
+    ]
+    expected = {"condition", "function", "operator", "variable"}
+    assert allowed_next_categories(line) == expected
+
+
+def test_filter_map_transition_contract_list_source_slot():
+    line = [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("map", "function", id="func-map"),
+        _p("y", "variable"),
+    ]
+    expected = {"variable", "keyword", "function", "bool_null"}
+    assert allowed_next_categories(line) == expected
+
+
+def test_filter_map_validate_append_supports_range_list_and_variable_sources():
+    # Source: range
+    built_range: list[dict] = []
+    for pill in [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("map", "function", id="func-map"),
+        _p("y", "variable"),
+        _p("range", "function"),
+        _p("0", "number"),
+        _p("20", "number"),
+        _p("3", "number"),
+    ]:
+        res = validate_append(built_range, pill)
+        assert res.ok is True
+        built_range.append(pill)
+
+    # Source: list
+    built_list: list[dict] = []
+    for pill in [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("map", "function", id="func-map"),
+        _p("y", "variable"),
+        _p("list", "keyword"),
+        _p("1", "number"),
+        _p("2", "number"),
+    ]:
+        res = validate_append(built_list, pill)
+        assert res.ok is True
+        built_list.append(pill)
+
+    # Source: variable
+    built_var: list[dict] = []
+    for pill in [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("map", "function", id="func-map"),
+        _p("y", "variable"),
+        _p("xs", "variable"),
+    ]:
+        res = validate_append(built_var, pill)
+        assert res.ok is True
+        built_var.append(pill)
+
+
+def test_filter_range_transition_contract_regression_unchanged():
+    line = [
+        _p("filter", "function"),
+        _p("even?", "condition"),
+        _p("range", "function"),
+    ]
+    assert allowed_next_categories(line) == {"number", "variable"}
+
+
+def test_validate_program_allows_filter_nested_map_callable_when_function_defined():
+    program = [
+        [
+            _p("define", "keyword"),
+            _p("item", "variable"),
+            _p("x", "variable", isTerminal=False),
+            _p("+", "operator"),
+            _p("x", "variable"),
+            _p("x", "variable"),
+        ],
+        [
+            _p("filter", "function"),
+            _p("even?", "condition"),
+            _p("map", "function", id="func-map"),
+            _p("item", "variable"),
+            _p("range", "function"),
+            _p("0", "number"),
+            _p("20", "number"),
+            _p("3", "number"),
+        ],
+    ]
+
+    assert validate_program(program).ok is True

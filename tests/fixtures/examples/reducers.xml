@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Reducers" version="1.0"/>
+
+<example name="foldr-sum" v="1.0">
+(foldr + 0 (list 1 2 3 4))
+</example>

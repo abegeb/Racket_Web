@@ -46,16 +46,16 @@ def _get_state(server) -> dict:
 
 
 @pytest.mark.parametrize(
-    "group_name,example_name,expected_snippet",
+    "group_names,example_name,expected_snippet",
     [
-        ("Tests", "map even?", "(map even? (range 0 20 3))"),
-        ("ListsAndDisplay", "cons-front", "(cons 1 (list 2 3 4))"),
-        ("Reducers", "foldr-sum", "(foldr + 0 (list 1 2 3 4))"),
+        (("Tests",), "map even?", "(map even? (range 0 20 3))"),
+        (("Lists & Display", "ListsAndDisplay"), "cons-front", "(cons 1 (list 2 3 4))"),
+        (("Reducers",), "foldr-sum", "(foldr + 0 (list 1 2 3 4))"),
     ],
 )
 def test_e2e_import_selected_example_and_stubbed_check_syntax(
     e2e_server,
-    group_name: str,
+    group_names: tuple[str, ...],
     example_name: str,
     expected_snippet: str,
 ):
@@ -63,18 +63,23 @@ def test_e2e_import_selected_example_and_stubbed_check_syntax(
     assert status == 200
     assert body.get("ok") is True
 
-    status, body = _post_raw(
-        e2e_server,
-        "/e2e/apply",
-        {
-            "action": "import_example",
-            "group_name": group_name,
-            "example_name": example_name,
-        },
-    )
+    status, body = 400, {"ok": False}
+    for group_name in group_names:
+        status, body = _post_raw(
+            e2e_server,
+            "/e2e/apply",
+            {
+                "action": "import_example",
+                "group_name": group_name,
+                "example_name": example_name,
+            },
+        )
+        if status == 200 and body.get("ok") is True:
+            break
+
     assert status == 200
     assert body.get("ok") is True
-    assert body.get("group_name") == group_name
+    assert body.get("group_name") in group_names
     assert body.get("example_name") == example_name
     assert int(body.get("line_count") or 0) >= 1
 

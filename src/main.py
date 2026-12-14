@@ -96,7 +96,6 @@ PILL_COLORS = {
 
 """UI is driven by the pill catalog in `racket_list.pills`."""
 
-
 def main(page: ft.Page):
     # Section map for main():
     # 1) Runtime state, env/bootstrap, and feature flags.
@@ -116,8 +115,7 @@ def main(page: ft.Page):
     # Central mutable state used by builder, palette, mode switching, and run controls.
 
     # State for expression builder
-    # Now a list of lists, initialized with one empty line.
-    expression_lines = [[]]
+    expression_lines = [[]] # Now a list of lists, initialized with one empty line.
     page_mode = {'mode': 'edit'}
     beginner_mode_state = {'enabled': False}
     beginner_mode_switch: ft.Switch | None = None
@@ -176,8 +174,7 @@ def main(page: ft.Page):
             if os.name == "nt":
                 import ctypes
                 # SM_CMONITORS (80): number of display monitors.
-                monitor_count = int(
-                    ctypes.windll.user32.GetSystemMetrics(80) or 1)
+                monitor_count = int(ctypes.windll.user32.GetSystemMetrics(80) or 1)
                 return monitor_count > 1
         except Exception as ex:
             _log_ui(f"_is_projector_likely_connected failed: {ex}")
@@ -188,12 +185,10 @@ def main(page: ft.Page):
         if not in_app_zoom_enabled:
             return 0
         try:
-            env_zoom = _resolve_zoom_idx_from_percent(
-                os.environ.get("RACKETLIST_STARTUP_ZOOM"))
+            env_zoom = _resolve_zoom_idx_from_percent(os.environ.get("RACKETLIST_STARTUP_ZOOM"))
             if env_zoom is not None:
                 return env_zoom
-            auto_zoom_enabled = str(os.environ.get("RACKETLIST_AUTO_ZOOM_PROJECTOR", "1")).strip(
-            ).lower() not in {"0", "false", "no", "off"}
+            auto_zoom_enabled = str(os.environ.get("RACKETLIST_AUTO_ZOOM_PROJECTOR", "1")).strip().lower() not in {"0", "false", "no", "off"}
             if auto_zoom_enabled and _is_projector_likely_connected():
                 return 1
         except Exception as ex:
@@ -271,7 +266,7 @@ def main(page: ft.Page):
         "last_ts_ms": 0,
         "last_pill_id": "",
     }
-    _PALETTE_MISSCLICK_GUARD_MS = 200  # Higher the slower
+    _PALETTE_MISSCLICK_GUARD_MS = 200 # Higher the slower
 
     def _ensure_examples_catalog_loaded(*, force_reload: bool = False) -> None:
         groups = examples_catalog_state.get("groups") or []
@@ -291,8 +286,7 @@ def main(page: ft.Page):
 
             selected_key = str(examples_loader_state.get("selected_key") or "")
             if selected_key not in entry_by_key:
-                examples_loader_state["selected_key"] = next(
-                    iter(entry_by_key.keys()), "")
+                examples_loader_state["selected_key"] = next(iter(entry_by_key.keys()), "")
         except Exception as ex:
             examples_catalog_state["groups"] = []
             examples_catalog_state["entry_by_key"] = {}
@@ -349,8 +343,7 @@ def main(page: ft.Page):
         if entry is None:
             raise ValueError("No example selected")
 
-        materialized = _materialize_example_expression_lines(
-            entry.expression_lines)
+        materialized = _materialize_example_expression_lines(entry.expression_lines)
 
         # Import policy: examples always import under normal mode semantics.
         _apply_beginner_mode_state(False, sync_switch=True)
@@ -366,8 +359,7 @@ def main(page: ft.Page):
             set_mode("edit")
         # Ensure Builder + Code View redraw immediately after import.
         _refresh_builder_ui()
-        _set_eval_display(
-            f"Example imported: {entry.group_name} / {entry.name}", level="success")
+        _set_eval_display(f"Example imported: {entry.group_name} / {entry.name}", level="success")
 
     def _import_selected_example(e: ft.ControlEvent | None = None) -> None:
         entry = _selected_example_entry()
@@ -463,8 +455,7 @@ def main(page: ft.Page):
     def _asset_path(filename: str) -> Path:
         return Path(__file__).resolve().parent / "assets" / filename
 
-    _IMAGE_FIT_CONTAIN = getattr(
-        getattr(ft, "ImageFit", None), "CONTAIN", "contain")
+    _IMAGE_FIT_CONTAIN = getattr(getattr(ft, "ImageFit", None), "CONTAIN", "contain")
     _IMAGE_FIT_COVER = getattr(getattr(ft, "ImageFit", None), "COVER", "cover")
 
     _PROJECT_RELEASE_VERSION = str(RACKETLIST_VERSION)
@@ -522,8 +513,7 @@ def main(page: ft.Page):
 
         splash_overlay = ft.Container(
             content=ft.Container(
-                content=ft.Image(src="assets/splash_android.png",
-                                 fit=_IMAGE_FIT_CONTAIN),
+                content=ft.Image(src="assets/splash_android.png", fit=_IMAGE_FIT_CONTAIN),
                 width=420,
                 height=420,
                 padding=20,
@@ -629,6 +619,34 @@ def main(page: ft.Page):
         except Exception:
             return False
 
+    def _runtime_browser_hostname() -> str:
+        """Best-effort browser hostname in web runtime; empty string when unavailable."""
+
+        try:
+            from js import window  # type: ignore
+
+            host = str(getattr(getattr(window, "location", None), "hostname", "") or "").strip().lower()
+            if ":" in host:
+                host = host.split(":", 1)[0]
+            return host
+        except Exception:
+            return ""
+
+    def _is_non_local_web_origin() -> bool:
+        host = _runtime_browser_hostname()
+        if not host:
+            return False
+        if host in {"localhost", "0.0.0.0", "::1"}:
+            return False
+        if host.startswith("127."):
+            return False
+        return True
+
+    def _use_deployed_web_animation_fallback() -> bool:
+        """Disable long blocking animation path for static-host Pyodide deployments."""
+
+        return _is_pyodide_runtime() and _is_non_local_web_origin()
+
     # === 4) E2E Control Plane (Test-Only) ===
     # Flutter canvas UI is not DOM-addressable; this hook provides deterministic
     # control/observability for automated scenarios.
@@ -657,18 +675,15 @@ def main(page: ft.Page):
                 page.eval_result_text.value = e2e_state["status"]
                 page.eval_result_text.visible = bool(e2e_state["status"])
                 if hasattr(page, 'eval_result_scroll_ctrl') and page.eval_result_scroll_ctrl:
-                    page.eval_result_scroll_ctrl.visible = bool(
-                        e2e_state["status"])
+                    page.eval_result_scroll_ctrl.visible = bool(e2e_state["status"])
                     try:
                         page.eval_result_scroll_ctrl.update()
                     except Exception as inner_ex:
-                        _log_ui(
-                            f"_e2e_set_status_text: eval_result_scroll_ctrl.update failed: {inner_ex}")
+                        _log_ui(f"_e2e_set_status_text: eval_result_scroll_ctrl.update failed: {inner_ex}")
                 try:
                     page.eval_result_text.update()
                 except Exception as inner_ex:
-                    _log_ui(
-                        f"_e2e_set_status_text: eval_result_text.update failed: {inner_ex}")
+                    _log_ui(f"_e2e_set_status_text: eval_result_text.update failed: {inner_ex}")
 
     def _clone_expression_lines() -> list[list[dict]]:
         return [[dict(p) for p in line] for line in expression_lines]
@@ -682,8 +697,7 @@ def main(page: ft.Page):
             try:
                 _e2e_sync_code_view_from_builder()
             except Exception as ex:
-                _log_ui(
-                    f"_e2e_refresh_after_mutation (E2E fast path) failed: {ex}")
+                _log_ui(f"_e2e_refresh_after_mutation (E2E fast path) failed: {ex}")
             if status_text:
                 _e2e_set_status_text(status_text)
             return
@@ -691,19 +705,16 @@ def main(page: ft.Page):
         try:
             _refresh_builder_ui()
         except Exception as ex:
-            _log_ui(
-                f"_e2e_refresh_after_mutation: _refresh_builder_ui failed: {ex}")
+            _log_ui(f"_e2e_refresh_after_mutation: _refresh_builder_ui failed: {ex}")
             try:
                 render_expression_lines_ui()
             except Exception as inner_ex:
-                _log_ui(
-                    f"_e2e_refresh_after_mutation: render_expression_lines_ui failed: {inner_ex}")
+                _log_ui(f"_e2e_refresh_after_mutation: render_expression_lines_ui failed: {inner_ex}")
             _e2e_sync_code_view_from_builder()
             try:
                 page.update()
             except Exception as update_ex:
-                _log_ui(
-                    f"_e2e_refresh_after_mutation: page.update failed: {update_ex}")
+                _log_ui(f"_e2e_refresh_after_mutation: page.update failed: {update_ex}")
         if status_text:
             _e2e_set_status_text(status_text)
 
@@ -713,8 +724,7 @@ def main(page: ft.Page):
         def _fallback_code_from_lines(lines: list[list[dict]]) -> str:
             code_lines: list[str] = []
             for line in lines:
-                labels = [str(p.get("label") or "").strip()
-                          for p in line if str(p.get("label") or "").strip()]
+                labels = [str(p.get("label") or "").strip() for p in line if str(p.get("label") or "").strip()]
                 if not labels:
                     continue
                 if len(labels) == 1:
@@ -726,22 +736,42 @@ def main(page: ft.Page):
         try:
             from racket_list.core import generate_racket_code as _generate_racket_code_now
 
-            code_view_text_val = str(
-                _generate_racket_code_now(expression_lines) or "")
+            code_view_text_val = str(_generate_racket_code_now(expression_lines) or "")
             if not code_view_text_val.strip():
-                code_view_text_val = _fallback_code_from_lines(
-                    expression_lines)
+                code_view_text_val = _fallback_code_from_lines(expression_lines)
         except Exception as ex:
-            _log_ui(
-                f"_e2e_read_state_payload fallback to code_view_text: {ex}")
+            _log_ui(f"_e2e_read_state_payload fallback to code_view_text: {ex}")
             code_view_text_val = _fallback_code_from_lines(expression_lines)
             if not code_view_text_val.strip() and hasattr(page, 'code_view_text') and page.code_view_text is not None:
                 code_view_text_val = str(page.code_view_text.value or "")
+
+        try:
+            anim_state = {
+                "steps_count": len(animation_controls.get("steps") or []),
+                "current_idx": int(animation_controls.get("current_idx") or 0),
+                "playing": bool(animation_controls.get("playing")),
+                "rendering": bool(animation_controls.get("rendering")),
+                "paused": bool(animation_controls.get("paused")),
+                "paused_at_event_end": bool(animation_controls.get("paused_at_event_end")),
+            }
+        except Exception:
+            anim_state = {
+                "steps_count": 0,
+                "current_idx": 0,
+                "playing": False,
+                "rendering": False,
+                "paused": False,
+                "paused_at_event_end": False,
+            }
+
         return {
             "ok": True,
             "code_view": code_view_text_val,
             "status": str(e2e_state.get("status") or ""),
             "stub_onecompiler": bool(E2E_STUB_ONECOMPILER),
+            "page_mode": str(page_mode.get("mode") or "edit"),
+            "beginner_mode": bool(beginner_mode_state.get("enabled")),
+            "animation": anim_state,
             "lines": [
                 [
                     {
@@ -761,21 +791,18 @@ def main(page: ft.Page):
         try:
             highlighted_error_line_ref.current = None
         except Exception as ex:
-            _log_ui(
-                f"_e2e_clear_builder: reset highlighted_error_line_ref failed: {ex}")
+            _log_ui(f"_e2e_clear_builder: reset highlighted_error_line_ref failed: {ex}")
         try:
             last_interacted_line_ref.current = None
         except Exception as ex:
-            _log_ui(
-                f"_e2e_clear_builder: reset last_interacted_line_ref failed: {ex}")
+            _log_ui(f"_e2e_clear_builder: reset last_interacted_line_ref failed: {ex}")
         _e2e_refresh_after_mutation()
 
     def _e2e_append_line() -> None:
         try:
             add_expression_line(None)
         except Exception as ex:
-            _log_ui(
-                f"_e2e_append_line: add_expression_line failed, fallback append: {ex}")
+            _log_ui(f"_e2e_append_line: add_expression_line failed, fallback append: {ex}")
             # Fallback if handler not yet available
             expression_lines.append([])
         _e2e_refresh_after_mutation()
@@ -811,41 +838,34 @@ def main(page: ft.Page):
 
         # Custom-string: accept inner text in 'label' and store quoted.
         if new_pill.get("id") == "str-custom" and new_pill.get("category") == "string":
-            raw_inner = _normalize_custom_string_text(
-                str(new_pill.get("label") or ""))
+            raw_inner = _normalize_custom_string_text(str(new_pill.get("label") or ""))
             if not _is_valid_custom_string_text(raw_inner):
                 raise ValueError("Invalid custom string (max 5 chars)")
             new_pill["label"] = _quote_racket_string(raw_inner)
 
         # Custom-variable: accept raw name.
         if new_pill.get("id") == "var-custom" and new_pill.get("category") == "variable":
-            raw_name = _normalize_custom_variable_name(
-                str(new_pill.get("label") or ""))
+            raw_name = _normalize_custom_variable_name(str(new_pill.get("label") or ""))
             if not _is_valid_custom_variable_name(raw_name):
                 raise ValueError("Invalid custom variable name")
             new_pill["label"] = raw_name
 
         # Custom-number: accept raw number.
         if new_pill.get("id") == "num-custom" and new_pill.get("category") == "number":
-            raw_num = _normalize_custom_number_text(
-                str(new_pill.get("label") or ""))
+            raw_num = _normalize_custom_number_text(str(new_pill.get("label") or ""))
             # Bulk-number entry: strict single-space-separated values.
             if " " in raw_num:
                 tokens = _parse_custom_number_list_text(raw_num, max_items=7)
                 if not tokens:
-                    raise ValueError(
-                        "Invalid number list. Use numbers separated by exactly one space (max 7).")
+                    raise ValueError("Invalid number list. Use numbers separated by exactly one space (max 7).")
 
                 existing_line = list(expression_lines[int(line_idx)])
                 list_labels = [p.get("label") for p in existing_line]
                 if "list" in list_labels:
-                    list_idx = max(i for i, lbl in enumerate(
-                        list_labels) if lbl == "list")
+                    list_idx = max(i for i, lbl in enumerate(list_labels) if lbl == "list")
                     # A list allows up to 7 element pills after the 'list' pill.
-                    current_elements = max(
-                        0, len(existing_line) - (list_idx + 1))
-                    remaining_capacity = max(
-                        0, 8 - (len(existing_line) - list_idx))
+                    current_elements = max(0, len(existing_line) - (list_idx + 1))
+                    remaining_capacity = max(0, 8 - (len(existing_line) - list_idx))
                     tokens = tokens[:remaining_capacity]
 
                 if not tokens:
@@ -890,8 +910,7 @@ def main(page: ft.Page):
             new_pill["label"] = raw_num
 
         candidate_line = list(expression_lines[int(line_idx)]) + [new_pill]
-        candidate_line = _autocorrect_beginner_mode_range_end(
-            candidate_line, bulk_triplet_insert=False)
+        candidate_line = _autocorrect_beginner_mode_range_end(candidate_line, bulk_triplet_insert=False)
         candidate_program = list(expression_lines)
         candidate_program[int(line_idx)] = candidate_line
         validation = _validate_program(candidate_program)
@@ -953,8 +972,7 @@ def main(page: ft.Page):
                     self._send(404, {"ok": False, "error": "Not found"})
                     return
                 try:
-                    length = int(self.headers.get(
-                        "Content-Length", "0") or "0")
+                    length = int(self.headers.get("Content-Length", "0") or "0")
                     raw = self.rfile.read(length) if length > 0 else b"{}"
                     data = json.loads(raw.decode("utf-8"))
                 except (ValueError, json.JSONDecodeError) as ex:
@@ -963,7 +981,6 @@ def main(page: ft.Page):
                     return
 
                 action = str(data.get("action") or "")
-
                 def _send_ok(body: dict | None = None):
                     payload = {"ok": True}
                     if body:
@@ -991,8 +1008,7 @@ def main(page: ft.Page):
                         try:
                             page.code_view_text.update()
                         except Exception as ex:
-                            _log_ui(
-                                f"_handle_set_code: code_view_text.update failed: {ex}")
+                            _log_ui(f"_handle_set_code: code_view_text.update failed: {ex}")
                     _e2e_set_status_text("E2E: applied code_view text")
                     return 200, {"ok": True, "legacy": True}
 
@@ -1025,8 +1041,7 @@ def main(page: ft.Page):
 
                 def _handle_set_last_interacted_line():
                     line_idx = data.get("line_idx", None)
-                    last_interacted_line_ref.current = None if line_idx is None else int(
-                        line_idx)
+                    last_interacted_line_ref.current = None if line_idx is None else int(line_idx)
                     _e2e_set_status_text("E2E: set last interacted line")
                     return 200, {"ok": True, "line_idx": last_interacted_line_ref.current}
 
@@ -1042,25 +1057,58 @@ def main(page: ft.Page):
                 def _handle_set_beginner_mode():
                     enabled = bool(data.get("enabled"))
                     _apply_beginner_mode_state(enabled, sync_switch=True)
-                    _e2e_set_status_text(
-                        f"E2E: beginner_mode={'on' if enabled else 'off'}")
+                    _e2e_set_status_text(f"E2E: beginner_mode={'on' if enabled else 'off'}")
                     return 200, {"ok": True, "enabled": enabled}
+
+                def _handle_set_mode():
+                    mode = str(data.get("mode") or "").strip().lower()
+                    if mode not in {"edit", "run"}:
+                        raise ValueError("mode must be 'edit' or 'run'")
+                    set_mode(mode)
+                    _e2e_set_status_text(f"E2E: mode={mode}")
+                    return 200, {"ok": True, "mode": mode}
+
+                def _handle_set_sequence_steps():
+                    count = int(data.get("count", 0))
+                    if count < 0:
+                        raise ValueError("count must be >= 0")
+                    steps = [{"type": "display", "value": str(i + 1)} for i in range(count)]
+                    animation_controls["steps"] = steps
+                    animation_controls["current_idx"] = min(max(0, int(animation_controls.get("current_idx") or 0)), max(0, count - 1))
+                    animation_controls["playing"] = bool(data.get("playing", False))
+                    animation_controls["rendering"] = bool(data.get("rendering", False))
+                    animation_controls["paused"] = bool(data.get("paused", False))
+                    animation_controls["paused_at_event_end"] = bool(data.get("paused_at_event_end", False))
+                    _sync_sequence_overlay_ui()
+                    _e2e_set_status_text(f"E2E: sequence_steps={count}")
+                    return 200, {"ok": True, "count": count}
+
+                def _handle_sequence_play_pause():
+                    asyncio.run(_on_sequence_play_pause(None))
+                    _e2e_set_status_text("E2E: sequence play/pause toggled")
+                    return 200, {"ok": True}
+
+                def _handle_sequence_back():
+                    asyncio.run(_on_sequence_back(None))
+                    _e2e_set_status_text("E2E: sequence back")
+                    return 200, {"ok": True}
+
+                def _handle_sequence_next():
+                    asyncio.run(_on_sequence_next(None))
+                    _e2e_set_status_text("E2E: sequence next")
+                    return 200, {"ok": True}
 
                 def _handle_set_palette_state():
                     pill_id = str(data.get("pill_id") or "").strip()
                     label = str(data.get("label") or "")
                     if pill_id not in {"num-custom", "str-custom", "var-custom"}:
-                        raise ValueError(
-                            "Unsupported pill_id for palette_state")
+                        raise ValueError("Unsupported pill_id for palette_state")
                     if pill_id == "num-custom":
-                        palette_state["num-custom"] = _normalize_custom_number_text(
-                            label)
+                        palette_state["num-custom"] = _normalize_custom_number_text(label)
                     elif pill_id == "str-custom":
-                        palette_state["str-custom"] = _normalize_custom_string_text(
-                            label)
+                        palette_state["str-custom"] = _normalize_custom_string_text(label)
                     else:
-                        palette_state["var-custom"] = _normalize_custom_variable_name(
-                            label)
+                        palette_state["var-custom"] = _normalize_custom_variable_name(label)
                     _e2e_set_status_text("E2E: set palette_state")
                     return 200, {"ok": True}
 
@@ -1075,8 +1123,7 @@ def main(page: ft.Page):
 
                 def _handle_edit_pill():
                     line_idx, pill_idx = _require_line_and_pill_indexes()
-                    new_label = (data.get("label")
-                                 if "label" in data else None)
+                    new_label = (data.get("label") if "label" in data else None)
                     if new_label is None:
                         raise ValueError("label is required")
 
@@ -1088,13 +1135,11 @@ def main(page: ft.Page):
 
                 def _handle_set_pill_label_unvalidated():
                     line_idx, pill_idx = _require_line_and_pill_indexes()
-                    new_label = (data.get("label")
-                                 if "label" in data else None)
+                    new_label = (data.get("label") if "label" in data else None)
                     if new_label is None:
                         raise ValueError("label is required")
                     expression_lines[line_idx][pill_idx]["label"] = new_label
-                    _e2e_refresh_after_mutation(
-                        "E2E: set pill label (unvalidated)")
+                    _e2e_refresh_after_mutation("E2E: set pill label (unvalidated)")
                     return 200, {"ok": True}
 
                 def _handle_commit_custom_number_blur():
@@ -1102,21 +1147,17 @@ def main(page: ft.Page):
                     pill = expression_lines[line_idx][pill_idx]
                     if not (pill.get("id") == "num-custom" and pill.get("category") == "number"):
                         raise ValueError("Target pill is not a num-custom")
-                    raw = _normalize_custom_number_text(
-                        str(pill.get("label") or ""))
+                    raw = _normalize_custom_number_text(str(pill.get("label") or ""))
                     if raw.strip() in {"", "num"}:
                         pill["label"] = ""
-                        _e2e_refresh_after_mutation(
-                            "E2E: committed num-custom blur (empty)")
+                        _e2e_refresh_after_mutation("E2E: committed num-custom blur (empty)")
                         return 200, {"ok": True, "expanded": False}
                     if " " in raw:
-                        raise ValueError(
-                            "Bulk input is not allowed when editing a number pill in the builder")
+                        raise ValueError("Bulk input is not allowed when editing a number pill in the builder")
                     if not _is_valid_custom_number_text(raw):
                         raise ValueError("Invalid custom number")
                     pill["label"] = raw
-                    _e2e_refresh_after_mutation(
-                        "E2E: committed num-custom blur (single)")
+                    _e2e_refresh_after_mutation("E2E: committed num-custom blur (single)")
                     return 200, {"ok": True, "expanded": False}
 
                 def _handle_move_pill():
@@ -1149,10 +1190,8 @@ def main(page: ft.Page):
 
                 def _handle_import_example():
                     key = str(data.get("key") or "").strip() or None
-                    group_name = str(data.get("group_name")
-                                     or "").strip() or None
-                    example_name = str(
-                        data.get("example_name") or "").strip() or None
+                    group_name = str(data.get("group_name") or "").strip() or None
+                    example_name = str(data.get("example_name") or "").strip() or None
                     entry = _import_example_by_ref(
                         key=key,
                         group_name=group_name,
@@ -1179,11 +1218,16 @@ def main(page: ft.Page):
                     "set_beginner_mode": _handle_set_beginner_mode,
                     # Backward-compatible action alias.
                     "set_teaching_mode": _handle_set_beginner_mode,
+                    "set_mode": _handle_set_mode,
                     "set_palette_state": _handle_set_palette_state,
                     "edit_pill": _handle_edit_pill,
                     "set_pill_label_unvalidated": _handle_set_pill_label_unvalidated,
                     "commit_custom_number_blur": _handle_commit_custom_number_blur,
                     "move_pill": _handle_move_pill,
+                    "set_sequence_steps": _handle_set_sequence_steps,
+                    "sequence_play_pause": _handle_sequence_play_pause,
+                    "sequence_back": _handle_sequence_back,
+                    "sequence_next": _handle_sequence_next,
                     "check_syntax": _handle_check_syntax,
                     "import_example": _handle_import_example,
                 }
@@ -1196,8 +1240,7 @@ def main(page: ft.Page):
                     code, payload = handler()
                     self._send(code, payload)
                 except Exception as ex:
-                    _send_error(ex, code=(500 if action ==
-                                "check_syntax" else 400))
+                    _send_error(ex, code=(500 if action == "check_syntax" else 400))
 
             def log_message(self, format, *args):
                 # Silence server logging during tests.
@@ -1268,7 +1311,7 @@ def main(page: ft.Page):
             pill = current_sequence[i]
             expects_list = pill.get("expects")
 
-            if expects_list is not None:  # Pill has defined expectations
+            if expects_list is not None: # Pill has defined expectations
                 # How many arguments have been provided for *this* pill?
                 args_provided_count = len(current_sequence) - 1 - i
 
@@ -1287,14 +1330,14 @@ def main(page: ft.Page):
         # or there were no such pills. Check the very last pill of the sequence.
         last_pill_in_sequence = current_sequence[-1]
         if last_pill_in_sequence.get("isTerminal", False):
-            return None  # Last pill is terminal, so nothing more is expected.
+            return None # Last pill is terminal, so nothing more is expected.
 
         # If the last pill is not terminal, and all prior expectations are met,
         # it might allow any next pill (e.g. arguments to 'list' or subsequent operations).
         # Or, if its own 'expects' list was None (variable args), it could still be expecting.
         if last_pill_in_sequence.get("expects") is None and \
-           last_pill_in_sequence.get("category") in ["keyword", "function"]:  # e.g. 'list' takes variable args
-            return None  # It can take more of anything
+           last_pill_in_sequence.get("category") in ["keyword", "function"]: # e.g. 'list' takes variable args
+             return None # It can take more of anything
 
         # Default: if no specific expectation, allow anything (None) or a sensible default.
         return None
@@ -1348,8 +1391,7 @@ def main(page: ft.Page):
         if not tokens:
             return None
 
-        remaining = _list_remaining_capacity_for_line(
-            line, replacing_count=replacing_count)
+        remaining = _list_remaining_capacity_for_line(line, replacing_count=replacing_count)
         if remaining is not None:
             tokens = tokens[:remaining]
         if not tokens:
@@ -1396,8 +1438,7 @@ def main(page: ft.Page):
         try:
             import racket_list.rules as _rules_mod
 
-            rules_beginner_enabled = bool(
-                getattr(_rules_mod, "_BEGINNER_MODE_HOMOGENEOUS_LISTS", False))
+            rules_beginner_enabled = bool(getattr(_rules_mod, "_BEGINNER_MODE_HOMOGENEOUS_LISTS", False))
         except Exception:
             rules_beginner_enabled = False
 
@@ -1465,43 +1506,37 @@ def main(page: ft.Page):
 
     def pill_widget(pill_spec: dict, draggable: bool = True, on_click_handler=None,
                     is_in_builder: bool = False, line_idx_for_drag: int = -1,
-                    is_drop_target_pill: bool = False):  # New parameter for highlighting
+                    is_drop_target_pill: bool = False): # New parameter for highlighting
         # This factory keeps palette and builder pill behavior consistent while
         # supporting inline editors, dropdowns, drag payloads, and drop targets.
         category = pill_spec.get("category", "default")
         label = pill_spec.get("label", "?")
         dropdown_opts = pill_spec.get("dropdown_options")
 
-        is_custom_number = pill_spec.get(
-            "id") == "num-custom" and category == "number"
-        is_custom_string = pill_spec.get(
-            "id") == "str-custom" and category == "string"
-        is_custom_variable = pill_spec.get(
-            "id") == "var-custom" and category == "variable"
+        is_custom_number = pill_spec.get("id") == "num-custom" and category == "number"
+        is_custom_string = pill_spec.get("id") == "str-custom" and category == "string"
+        is_custom_variable = pill_spec.get("id") == "var-custom" and category == "variable"
 
         # Palette-num needs its own mutable state for typing without mutating the shared PILLS template.
         # Store it at main() scope so it persists across re-renders.
         if not is_in_builder and is_custom_number:
-            palette_state.setdefault(
-                "num-custom", str(pill_spec.get("label") or "num"))
+            palette_state.setdefault("num-custom", str(pill_spec.get("label") or "num"))
 
         if not is_in_builder and is_custom_string:
             # Store unquoted inner value for the palette editor.
             raw_label = str(pill_spec.get("label") or "text")
-            palette_state.setdefault(
-                "str-custom", _unquote_racket_string(raw_label))
+            palette_state.setdefault("str-custom", _unquote_racket_string(raw_label))
 
         if not is_in_builder and is_custom_variable:
-            palette_state.setdefault(
-                "var-custom", str(pill_spec.get("label") or "var"))
+            palette_state.setdefault("var-custom", str(pill_spec.get("label") or "var"))
 
         color = PILL_COLORS.get(category, ft.Colors.GREY_400)
-        content_text = ft.Text(
-            label, color=ft.Colors.BLACK, weight="bold", size=12)
+        content_text = ft.Text(label, color=ft.Colors.BLACK, weight="bold", size=12)
 
         pill_height = 30
         pill_width = 70
-        drop_padding = 20  # extra to account for dropdown arrow
+        drop_padding = 20 # extra to account for dropdown arrow
+
 
         pill_content_control = content_text
 
@@ -1511,8 +1546,7 @@ def main(page: ft.Page):
             # Compact input inside a pill. Keep the value in pill_spec['label'].
             pill_width = 82
 
-            _prev_builder_label = str(pill_spec.get(
-                "label") or "") if is_in_builder else ""
+            _prev_builder_label = str(pill_spec.get("label") or "") if is_in_builder else ""
 
             def _on_custom_number_focus(e: ft.ControlEvent):
                 # Treat the initial 'num' as a placeholder.
@@ -1585,8 +1619,7 @@ def main(page: ft.Page):
                         if token in {"-"}:
                             continue
                         if token.endswith("."):
-                            body = token[1:] if token.startswith(
-                                "-") else token
+                            body = token[1:] if token.startswith("-") else token
                             # Require at least one digit before the '.'
                             if body != "." and body[:-1].isdigit():
                                 continue
@@ -1596,16 +1629,14 @@ def main(page: ft.Page):
 
                 # In-builder: num-custom is strictly single-value. Prevent bulk/list typing.
                 if is_in_builder:
-                    sanitized_single = _sanitize_custom_number_builder_input_pure(
-                        raw_typed)
+                    sanitized_single = _sanitize_custom_number_builder_input_pure(raw_typed)
                     if sanitized_single != raw_typed:
                         e.control.value = sanitized_single
                         raw = _normalize_custom_number_text(sanitized_single)
 
                 # Active-prevention applies only to palette typing.
                 if not is_in_builder:
-                    sanitized = _sanitize_custom_number_list_palette_input_pure(
-                        raw_typed, max_items=7)
+                    sanitized = _sanitize_custom_number_list_palette_input_pure(raw_typed, max_items=7)
                     if sanitized != raw_typed:
                         e.control.value = sanitized
                         raw = _normalize_custom_number_text(sanitized)
@@ -1638,8 +1669,7 @@ def main(page: ft.Page):
                             e.control.border_color = color
                         else:
                             # Keep the field at the last known-good value and do not show red frames.
-                            last_good = str(
-                                palette_state.get("num-custom") or "")
+                            last_good = str(palette_state.get("num-custom") or "")
                             e.control.value = last_good
                             e.control.border_color = color
                     else:
@@ -1647,8 +1677,7 @@ def main(page: ft.Page):
                         e.control.border_color = ft.Colors.RED_ACCENT_700
                 # Palette-only: keep Draggable payload in sync with typed value.
                 if (not is_in_builder) and is_custom_number and draggable_control is not None:
-                    draggable_control.data["label"] = str(
-                        palette_state.get("num-custom") or "num")
+                    draggable_control.data["label"] = str(palette_state.get("num-custom") or "num")
                 if is_in_builder:
                     update_code_view()
                 page.update()
@@ -1701,14 +1730,12 @@ def main(page: ft.Page):
                 page.update()
 
             pill_content_control = ft.TextField(
-                value=str((palette_state.get("num-custom") or "num")
-                          if (not is_in_builder and is_custom_number) else label),
+                value=str((palette_state.get("num-custom") or "num") if (not is_in_builder and is_custom_number) else label),
                 width=pill_width,
                 dense=True,
                 border_color=color,
                 bgcolor=color,
-                text_style=ft.TextStyle(
-                    weight="bold", color=ft.Colors.BLACK, size=11),
+                text_style=ft.TextStyle(weight="bold", color=ft.Colors.BLACK, size=11),
                 text_align=ft.TextAlign.CENTER,
                 content_padding=ft.Padding.symmetric(horizontal=8, vertical=4),
                 on_focus=_on_custom_number_focus,
@@ -1749,8 +1776,7 @@ def main(page: ft.Page):
                     e.control.border_color = ft.Colors.RED_ACCENT_700
 
                 if (not is_in_builder) and is_custom_string and draggable_control is not None:
-                    draggable_control.data["label"] = _quote_racket_string(
-                        palette_state.get("str-custom") or "")
+                    draggable_control.data["label"] = _quote_racket_string(palette_state.get("str-custom") or "")
 
                 if is_in_builder:
                     update_code_view()
@@ -1767,8 +1793,7 @@ def main(page: ft.Page):
                 dense=True,
                 border_color=color,
                 bgcolor=color,
-                text_style=ft.TextStyle(
-                    weight="bold", color=ft.Colors.BLACK, size=11),
+                text_style=ft.TextStyle(weight="bold", color=ft.Colors.BLACK, size=11),
                 text_align=ft.TextAlign.CENTER,
                 content_padding=ft.Padding.symmetric(horizontal=8, vertical=4),
                 on_focus=_on_custom_string_focus,
@@ -1808,37 +1833,32 @@ def main(page: ft.Page):
                     e.control.border_color = ft.Colors.RED_ACCENT_700
 
                 if (not is_in_builder) and is_custom_variable and draggable_control is not None:
-                    draggable_control.data["label"] = str(
-                        palette_state.get("var-custom") or "var")
+                    draggable_control.data["label"] = str(palette_state.get("var-custom") or "var")
 
                 if is_in_builder:
                     update_code_view()
                 page.update()
 
             pill_content_control = ft.TextField(
-                value=str((palette_state.get("var-custom") or "var")
-                          if (not is_in_builder and is_custom_variable) else label),
+                value=str((palette_state.get("var-custom") or "var") if (not is_in_builder and is_custom_variable) else label),
                 width=pill_width,
                 dense=True,
                 border_color=color,
                 bgcolor=color,
-                text_style=ft.TextStyle(
-                    weight="bold", color=ft.Colors.BLACK, size=11),
+                text_style=ft.TextStyle(weight="bold", color=ft.Colors.BLACK, size=11),
                 text_align=ft.TextAlign.CENTER,
                 content_padding=ft.Padding.symmetric(horizontal=8, vertical=4),
                 on_focus=_on_custom_variable_focus,
                 on_change=_on_custom_variable_change,
             )
         if dropdown_opts:
-            # Make dropdown same width as other pills
-            pill_width = pill_width + drop_padding
+            pill_width = pill_width + drop_padding # Make dropdown same width as other pills
 
             dropdown_values = [str(opt) for opt in dropdown_opts]
 
             dropdown_state_key = f"dropdown::{pill_spec.get('id') or pill_spec.get('label') or ''}"
             if (not is_in_builder) and dropdown_values:
-                palette_state.setdefault(
-                    dropdown_state_key, dropdown_values[0])
+                palette_state.setdefault(dropdown_state_key, dropdown_values[0])
 
             # Builder must never have a non-option value (it would generate invalid code like (Op)).
             # Default to the first option when label isn't a real option.
@@ -1850,15 +1870,13 @@ def main(page: ft.Page):
                 # Palette: show the pill's template label (e.g. "Op") until the user makes a selection,
                 # but keep a valid selected value in palette_state for drag payload.
                 if dropdown_state_key in palette_state:
-                    selected_val = str(palette_state.get(
-                        dropdown_state_key) or "")
+                    selected_val = str(palette_state.get(dropdown_state_key) or "")
                     if selected_val != dropdown_values[0]:
                         label = selected_val
 
             # A mutable text control so the popup trigger label can update immediately
             # when the user selects an option (without requiring a full UI rebuild).
-            popup_label_text = ft.Text(
-                str(label), color=ft.Colors.BLACK, weight="bold", size=12)
+            popup_label_text = ft.Text(str(label), color=ft.Colors.BLACK, weight="bold", size=12)
 
             def _set_dropdown_value(new_val: str) -> None:
                 pill_spec["label"] = new_val
@@ -1878,8 +1896,7 @@ def main(page: ft.Page):
                     if draggable_control is not None:
                         draggable_control.data["label"] = str(new_val)
                     # Palette dropdown selection should insert the pill like a double-click.
-                    _try_append_palette_pill_to_last_line(
-                        str(pill_spec.get("id") or ""))
+                    _try_append_palette_pill_to_last_line(str(pill_spec.get("id") or ""))
                     page.update()
 
             def _popup_pill_button(display_text: str, *, interactive: bool) -> ft.Control:
@@ -1891,8 +1908,7 @@ def main(page: ft.Page):
                         content=ft.Row(
                             controls=[
                                 popup_label_text,
-                                ft.Icon(ft.Icons.ARROW_DROP_DOWN,
-                                        size=14, color=ft.Colors.BLACK),
+                                ft.Icon(ft.Icons.ARROW_DROP_DOWN, size=14, color=ft.Colors.BLACK),
                             ],
                             spacing=4,
                             alignment=ft.MainAxisAlignment.CENTER,
@@ -1901,9 +1917,8 @@ def main(page: ft.Page):
                     ),
                     items=[
                         ft.PopupMenuItem(content=str(opt),
-                                         on_click=(lambda e, v=str(
-                                             opt): _set_dropdown_value(v)),
-                                         )
+                            on_click=(lambda e, v=str(opt): _set_dropdown_value(v)),
+                        )
                         for opt in dropdown_opts
                     ],
                 )
@@ -1913,17 +1928,14 @@ def main(page: ft.Page):
 
             if not is_in_builder:
                 # Palette: interactive pill-style popup button.
-                pill_content_control = _popup_pill_button(
-                    label, interactive=True)
+                pill_content_control = _popup_pill_button(label, interactive=True)
             else:
                 # Builder: interactive pill-style popup button.
-                pill_content_control = _popup_pill_button(
-                    str(label), interactive=True)
+                pill_content_control = _popup_pill_button(str(label), interactive=True)
 
         container_padding = ft.Padding.symmetric(horizontal=10, vertical=5)
 
-        current_border = ft.Border.all(
-            1, ft.Colors.with_opacity(0.5, ft.Colors.BLACK))
+        current_border = ft.Border.all(1, ft.Colors.with_opacity(0.5, ft.Colors.BLACK))
         if is_drop_target_pill:
             current_border = ft.Border.all(2, ft.Colors.BLUE_ACCENT_700)
 
@@ -1933,12 +1945,12 @@ def main(page: ft.Page):
             border_radius=15,
             padding=container_padding,
             margin=2,
-            border=current_border,  # Use dynamic border
+            border=current_border, # Use dynamic border
             height=pill_height,
             width=pill_width,
             alignment=ft.Alignment(0, 0),
             on_click=on_click_handler,
-            data=pill_spec  # Store the full spec, useful for pills in the builder
+            data=pill_spec # Store the full spec, useful for pills in the builder
         )
 
         if draggable:
@@ -1946,7 +1958,7 @@ def main(page: ft.Page):
             # - Palette pills (templates) must never be shared/mutated by builder instances.
             # - Builder pills should drag their current state.
             drag_data = dict(pill_spec)
-            if is_in_builder:  # Pill is in the builder, set specific drag data for reordering
+            if is_in_builder: # Pill is in the builder, set specific drag data for reordering
                 drag_data["source"] = "builder"
                 drag_data["original_line_idx"] = line_idx_for_drag
                 # instance_id is already in pill_spec for builder pills
@@ -1955,16 +1967,16 @@ def main(page: ft.Page):
                 # This DragTarget is for dropping ONTO this specific pill.
                 pill_drop_target_content = ft.DragTarget(
                     group="pill",
-                    content=pill_container,  # The visual pill is the content of this inner target
-                    data={  # Data for this specific pill as a target
+                    content=pill_container, # The visual pill is the content of this inner target
+                    data={ # Data for this specific pill as a target
                         "target_type": "pill_on_pill",
                         "line_idx": line_idx_for_drag,
                         "target_instance_id": pill_spec.get("instance_id")
                     },
-                    on_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"):
-                    on_accept_pill_onto_pill(e, tl_idx, t_inst_id),
-                    on_will_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"):
-                    on_will_accept_over_specific_pill(e, tl_idx, t_inst_id),
+                    on_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"): \
+                        on_accept_pill_onto_pill(e, tl_idx, t_inst_id),
+                    on_will_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"): \
+                        on_will_accept_over_specific_pill(e, tl_idx, t_inst_id),
                     on_leave=lambda e: on_leave_specific_pill_target(e)
                 )
                 # The Draggable wraps this new DragTarget content
@@ -1972,11 +1984,10 @@ def main(page: ft.Page):
                     group="pill",
                     content=pill_drop_target_content,
                     data=drag_data,
-                    on_drag_start=lambda e, inst=str(pill_spec.get(
-                        "instance_id") or ""): _mark_drag_start("builder", inst),
+                    on_drag_start=lambda e, inst=str(pill_spec.get("instance_id") or ""): _mark_drag_start("builder", inst),
                 )
 
-            else:  # Pill is from palette
+            else: # Pill is from palette
                 drag_data["source"] = "palette"
                 # instance_id will be added when dropped onto a line.
                 # Ensure we don't accidentally carry builder-only keys.
@@ -1985,34 +1996,29 @@ def main(page: ft.Page):
                 # For the editable number pill in the palette, carry the typed value into the drag payload
                 # without mutating the template spec.
                 if is_custom_number:
-                    drag_data["label"] = str(
-                        palette_state.get("num-custom") or "num")
+                    drag_data["label"] = str(palette_state.get("num-custom") or "num")
                 if is_custom_string:
-                    drag_data["label"] = _quote_racket_string(
-                        palette_state.get("str-custom") or "")
+                    drag_data["label"] = _quote_racket_string(palette_state.get("str-custom") or "")
                 if is_custom_variable:
-                    drag_data["label"] = str(
-                        palette_state.get("var-custom") or "var")
+                    drag_data["label"] = str(palette_state.get("var-custom") or "var")
                 # For dropdown pills dragged from the palette, ensure payload uses a real option value
                 # (so the newly created builder instance starts valid).
                 if dropdown_opts:
-                    opts = [str(opt) for opt in (
-                        pill_spec.get("dropdown_options") or [])]
+                    opts = [str(opt) for opt in (pill_spec.get("dropdown_options") or [])]
                     if opts and (drag_data.get("label") not in opts):
                         drag_data["label"] = opts[0]
                 draggable_control = ft.Draggable(
                     group="pill",
                     content=pill_container,
                     data=drag_data,
-                    on_drag_start=lambda e, pid=str(pill_spec.get(
-                        "id") or ""): _mark_drag_start("palette", pid),
+                    on_drag_start=lambda e, pid=str(pill_spec.get("id") or ""): _mark_drag_start("palette", pid),
                 )
                 return draggable_control
         else:
             # This case should ideally not be used if builder pills are always draggable.
             # If it were used, and it's a builder pill, it should still be a DragTarget for others to drop on.
             if is_in_builder:
-                return ft.DragTarget(
+                 return ft.DragTarget(
                     group="pill",
                     content=pill_container,
                     data={
@@ -2020,20 +2026,20 @@ def main(page: ft.Page):
                         "line_idx": line_idx_for_drag,
                         "target_instance_id": pill_spec.get("instance_id")
                     },
-                    on_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"):
-                    on_accept_pill_onto_pill(e, tl_idx, t_inst_id),
-                    on_will_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"):
-                    on_will_accept_over_specific_pill(e, tl_idx, t_inst_id),
+                    on_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"): \
+                        on_accept_pill_onto_pill(e, tl_idx, t_inst_id),
+                    on_will_accept=lambda e, tl_idx=line_idx_for_drag, t_inst_id=pill_spec.get("instance_id"): \
+                        on_will_accept_over_specific_pill(e, tl_idx, t_inst_id),
                     on_leave=lambda e: on_leave_specific_pill_target(e)
                 )
             return pill_container
+
 
     # === 7) Palette Construction and Click-to-Append Flow ===
     # Palette pills are templates; builder pills are instances with instance_id.
 
     def build_palette():
-        category_order = ["keyword", "function", "operator", "condition",
-                          "logic", "variable", "number", "string", "bool_null"]
+        category_order = ["keyword", "function", "operator", "condition", "logic", "variable", "number", "string", "bool_null"]
 
         grouped_pills_by_cat = {cat: [] for cat in category_order}
         for pill_s in PILLS:
@@ -2057,8 +2063,7 @@ def main(page: ft.Page):
 
             palette_column.controls.append(
                 ft.Text(
-                    display_category_names.get(
-                        category_key, category_key.capitalize()),
+                    display_category_names.get(category_key, category_key.capitalize()),
                     weight="bold",
                     size=14,
                     color="#1e3662"  # Setting category name color to #1e3662
@@ -2067,8 +2072,7 @@ def main(page: ft.Page):
 
             row_of_pills = ft.Row(wrap=True, spacing=4, run_spacing=4)
             for pill_s in pills_in_cat:
-                row_of_pills.controls.append(pill_widget(pill_s, draggable=True, on_click_handler=lambda e, pid=str(
-                    pill_s.get("id") or ""): _on_palette_pill_click(e, pid)))
+                row_of_pills.controls.append(pill_widget(pill_s, draggable=True, on_click_handler=lambda e, pid=str(pill_s.get("id") or ""): _on_palette_pill_click(e, pid)))
             palette_column.controls.append(row_of_pills)
 
         return palette_column
@@ -2088,8 +2092,7 @@ def main(page: ft.Page):
         if pill_id == "num-custom":
             inst["label"] = str(palette_state.get("num-custom") or "num")
         elif pill_id == "str-custom":
-            inst["label"] = _quote_racket_string(
-                palette_state.get("str-custom") or "")
+            inst["label"] = _quote_racket_string(palette_state.get("str-custom") or "")
         elif pill_id == "var-custom":
             inst["label"] = str(palette_state.get("var-custom") or "var")
 
@@ -2146,14 +2149,11 @@ def main(page: ft.Page):
 
         # Prefer the most recently interacted line, fallback to last line.
         try:
-            li = int(
-                last_interacted_line_ref.current) if last_interacted_line_ref.current is not None else None
+            li = int(last_interacted_line_ref.current) if last_interacted_line_ref.current is not None else None
         except Exception as ex:
-            _log_ui(
-                f"_try_append_palette_pill_to_last_line: last_interacted_line_ref parse failed: {ex}")
+            _log_ui(f"_try_append_palette_pill_to_last_line: last_interacted_line_ref parse failed: {ex}")
             li = None
-        target_line_idx = li if (li is not None and 0 <= li < len(
-            expression_lines)) else (len(expression_lines) - 1)
+        target_line_idx = li if (li is not None and 0 <= li < len(expression_lines)) else (len(expression_lines) - 1)
 
         # Special-case: bulk custom-number entry via palette double-click.
         # Matches drag/drop & E2E semantics:
@@ -2176,10 +2176,8 @@ def main(page: ft.Page):
                 existing_line = list(expression_lines[target_line_idx])
                 list_labels = [p.get("label") for p in existing_line]
                 if "list" in list_labels:
-                    list_idx = max(i for i, lbl in enumerate(
-                        list_labels) if lbl == "list")
-                    current_elements = max(
-                        0, len(existing_line) - (list_idx + 1))
+                    list_idx = max(i for i, lbl in enumerate(list_labels) if lbl == "list")
+                    current_elements = max(0, len(existing_line) - (list_idx + 1))
                     remaining_capacity = max(0, 7 - current_elements)
                     tokens = tokens[:remaining_capacity]
 
@@ -2214,8 +2212,7 @@ def main(page: ft.Page):
                 candidate_program[target_line_idx] = candidate_line
                 validation = _validate_program(candidate_program)
                 if not validation.ok:
-                    _dbg(
-                        f"Bulk num-custom rejected by validation: {validation.message}")
+                    _dbg(f"Bulk num-custom rejected by validation: {validation.message}")
                     return False
 
                 # Accept spawned batch.
@@ -2223,23 +2220,19 @@ def main(page: ft.Page):
                 try:
                     _refresh_builder_ui()
                 except Exception as ex:
-                    _log_ui(
-                        f"_try_append_palette_pill_to_last_line: _refresh_builder_ui failed: {ex}")
+                    _log_ui(f"_try_append_palette_pill_to_last_line: _refresh_builder_ui failed: {ex}")
                     try:
                         render_expression_lines_ui()
                     except Exception as inner_ex:
-                        _log_ui(
-                            f"_try_append_palette_pill_to_last_line: render_expression_lines_ui fallback failed: {inner_ex}")
+                        _log_ui(f"_try_append_palette_pill_to_last_line: render_expression_lines_ui fallback failed: {inner_ex}")
                     try:
                         update_code_view(clear_eval=False)
                     except Exception as inner_ex:
-                        _log_ui(
-                            f"_try_append_palette_pill_to_last_line: update_code_view fallback failed: {inner_ex}")
+                        _log_ui(f"_try_append_palette_pill_to_last_line: update_code_view fallback failed: {inner_ex}")
                     try:
                         page.update()
                     except Exception as inner_ex:
-                        _log_ui(
-                            f"_try_append_palette_pill_to_last_line: page.update fallback failed: {inner_ex}")
+                        _log_ui(f"_try_append_palette_pill_to_last_line: page.update fallback failed: {inner_ex}")
                 return True
 
             # Single number case.
@@ -2262,8 +2255,7 @@ def main(page: ft.Page):
             new_pill["label"] = raw_name or "var"
 
         candidate_line = list(expression_lines[target_line_idx]) + [new_pill]
-        candidate_line = _autocorrect_beginner_mode_range_end(
-            candidate_line, bulk_triplet_insert=False)
+        candidate_line = _autocorrect_beginner_mode_range_end(candidate_line, bulk_triplet_insert=False)
         candidate_program = list(expression_lines)
         candidate_program[target_line_idx] = candidate_line
 
@@ -2277,24 +2269,20 @@ def main(page: ft.Page):
         try:
             _refresh_builder_ui()
         except Exception as ex:
-            _log_ui(
-                f"_try_append_palette_pill_to_last_line: _refresh_builder_ui failed after accept: {ex}")
+            _log_ui(f"_try_append_palette_pill_to_last_line: _refresh_builder_ui failed after accept: {ex}")
             # Fallback: keep it safe even if called early.
             try:
                 render_expression_lines_ui()
             except Exception as inner_ex:
-                _log_ui(
-                    f"_try_append_palette_pill_to_last_line: render_expression_lines_ui fallback failed after accept: {inner_ex}")
+                _log_ui(f"_try_append_palette_pill_to_last_line: render_expression_lines_ui fallback failed after accept: {inner_ex}")
             try:
                 update_code_view(clear_eval=False)
             except Exception as inner_ex:
-                _log_ui(
-                    f"_try_append_palette_pill_to_last_line: update_code_view fallback failed after accept: {inner_ex}")
+                _log_ui(f"_try_append_palette_pill_to_last_line: update_code_view fallback failed after accept: {inner_ex}")
             try:
                 page.update()
             except Exception as inner_ex:
-                _log_ui(
-                    f"_try_append_palette_pill_to_last_line: page.update fallback failed after accept: {inner_ex}")
+                _log_ui(f"_try_append_palette_pill_to_last_line: page.update fallback failed after accept: {inner_ex}")
         return True
 
     def _on_palette_pill_click(e: ft.ControlEvent, pill_id: str) -> None:
@@ -2350,8 +2338,7 @@ def main(page: ft.Page):
 
     def _mark_last_interacted_line(line_idx: int | None) -> None:
         try:
-            last_interacted_line_ref.current = int(
-                line_idx) if line_idx is not None else None
+            last_interacted_line_ref.current = int(line_idx) if line_idx is not None else None
         except Exception as ex:
             _log_ui(f"_mark_last_interacted_line failed: {ex}")
             last_interacted_line_ref.current = None
@@ -2386,7 +2373,7 @@ def main(page: ft.Page):
         page.update()
 
     def render_expression_lines_ui():
-        nonlocal lines_container_ctrl  # Ensure we are updating the correct Column
+        nonlocal lines_container_ctrl # Ensure we are updating the correct Column
         lines_container_ctrl.controls.clear()
 
         for line_idx, current_line_pills in enumerate(expression_lines):
@@ -2398,25 +2385,22 @@ def main(page: ft.Page):
                     lambda e, li=line_idx, pi=pill_idx, inst=str(pill_spec.get("instance_id") or ""):
                     _on_builder_pill_click(e, li, pi, inst)
                 )
-                is_currently_drop_target = active_drag_target_pill_ref.current == pill_spec.get(
-                    "instance_id")
+                is_currently_drop_target = active_drag_target_pill_ref.current == pill_spec.get("instance_id")
                 pill_w = pill_widget(
                     pill_spec,
                     draggable=True,
                     is_in_builder=True,
                     line_idx_for_drag=line_idx,
                     on_click_handler=on_click_pill_in_builder,
-                    is_drop_target_pill=is_currently_drop_target  # Pass the highlight flag
+                    is_drop_target_pill=is_currently_drop_target # Pass the highlight flag
                 )
                 pill_widgets_for_line.append(pill_w)
 
             # Add placeholder for next pill or empty line hint
-            allowed_categories = get_allowed_next_categories(
-                current_line_pills)
-            if not current_line_pills:  # Empty line hint
-                pill_widgets_for_line.append(ft.Text(
-                    "Drop pills here...", size=10, color=ft.Colors.GREY_500, italic=True, weight="w200"))
-            elif allowed_categories:  # Hint for next pill if line is not empty and expects something
+            allowed_categories = get_allowed_next_categories(current_line_pills)
+            if not current_line_pills : # Empty line hint
+                 pill_widgets_for_line.append(ft.Text("Drop pills here...", size=10, color=ft.Colors.GREY_500, italic=True, weight="w200"))
+            elif allowed_categories: # Hint for next pill if line is not empty and expects something
                 # Stacked dots: overlap horizontally (>= 20%) to stay compact.
                 dot_size = 10
                 overlap = 0.2
@@ -2438,17 +2422,17 @@ def main(page: ft.Page):
 
                 pill_widgets_for_line.append(
                     ft.Container(
-                        width=(dot_size + (len(cats) - 1) *
-                               step) if cats else dot_size,
+                        width=(dot_size + (len(cats) - 1) * step) if cats else dot_size,
                         height=dot_size,
                         content=ft.Stack(dot_children),
                     )
                 )
             # Else, if line is not empty and not expecting (e.g. terminal), no dot is shown.
 
+
             line_content_row = ft.Row(
                 pill_widgets_for_line,
-                wrap=True,  # Allow pills to wrap within a line if many
+                wrap=True, # Allow pills to wrap within a line if many
                 spacing=4,
                 run_spacing=4,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
@@ -2463,14 +2447,12 @@ def main(page: ft.Page):
 
             if highlighted_error_line_ref.current == line_idx:
                 line_border_color = ft.Colors.RED_ACCENT_700
-                line_bgcolor = ft.Colors.with_opacity(
-                    0.1, ft.Colors.RED_ACCENT_100)
+                line_bgcolor = ft.Colors.with_opacity(0.1, ft.Colors.RED_ACCENT_100)
                 current_border_style = "solid"
                 border_width = 2
-            elif active_drag_target_line_ref.current == line_idx:  # Drag highlight only if not an error line
+            elif active_drag_target_line_ref.current == line_idx: # Drag highlight only if not an error line
                 line_border_color = ft.Colors.GREEN_ACCENT_700
-                line_bgcolor = ft.Colors.with_opacity(
-                    0.1, ft.Colors.GREEN_ACCENT_100)
+                line_bgcolor = ft.Colors.with_opacity(0.1, ft.Colors.GREEN_ACCENT_100)
                 border_width = 2
             elif last_interacted_line_ref.current == line_idx:
                 line_border_color = ft.Colors.BLUE_400
@@ -2484,39 +2466,31 @@ def main(page: ft.Page):
                 border=ft.Border.all(border_width, line_border_color),
                 bgcolor=line_bgcolor,
                 height=42,
-                on_click=lambda e, current_line_idx=line_idx: _select_expression_line(
-                    current_line_idx),
+                on_click=lambda e, current_line_idx=line_idx: _select_expression_line(current_line_idx),
             )
 
             line_drop_target = ft.DragTarget(
                 group="pill",
                 content=line_drop_target_content,
-                on_accept=lambda e, current_line_idx=line_idx: on_accept_pill_to_line(
-                    e, current_line_idx),
-                on_will_accept=lambda e, current_line_idx=line_idx: on_will_accept_pill_on_line(
-                    e, current_line_idx),
-                on_leave=lambda e: on_leave_line_drag_target(
-                    e),  # Use the existing on_leave handler
-                data=line_idx  # Store line index in DragTarget data, useful for on_accept
+                on_accept=lambda e, current_line_idx=line_idx: on_accept_pill_to_line(e, current_line_idx),
+                on_will_accept=lambda e, current_line_idx=line_idx: on_will_accept_pill_on_line(e, current_line_idx),
+                on_leave=lambda e: on_leave_line_drag_target(e), # Use the existing on_leave handler
+                data=line_idx # Store line index in DragTarget data, useful for on_accept
             )
 
             remove_line_button = ft.IconButton(
-                ft.Icons.DELETE_OUTLINE_ROUNDED,  # Changed icon
+                ft.Icons.DELETE_OUTLINE_ROUNDED, # Changed icon
                 tooltip=f"Remove line {line_idx + 1}",
-                on_click=lambda e, current_line_idx=line_idx: remove_expression_line(
-                    current_line_idx),
-                icon_size=18,  # Slightly larger
+                on_click=lambda e, current_line_idx=line_idx: remove_expression_line(current_line_idx),
+                icon_size=18, # Slightly larger
                 icon_color=ft.Colors.GREY_600,
-                # Only show if more than one line
-                visible=len(expression_lines) > 1,
-                # Make it circular
-                style=ft.ButtonStyle(shape=ft.CircleBorder(), padding=5)
+                visible=len(expression_lines) > 1, # Only show if more than one line
+                style=ft.ButtonStyle(shape=ft.CircleBorder(), padding=5) # Make it circular
             )
 
             # Each line in the lines_container_ctrl is a Row containing the drop target and the remove button
             full_line_ui = ft.Row(
-                [ft.Container(line_drop_target, expand=True),
-                 remove_line_button],  # Drop target expands
+                [ft.Container(line_drop_target, expand=True), remove_line_button], # Drop target expands
                 alignment=ft.MainAxisAlignment.START,
                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 spacing=5
@@ -2610,21 +2584,20 @@ def main(page: ft.Page):
         Traceability: REQ-UI-FUNC-003..006 and REQ-CORE-FUNC-004.
         """
 
-        nonlocal expression_lines  # Ensure we're modifying the outer scope variable
+        nonlocal expression_lines # Ensure we're modifying the outer scope variable
         src_draggable = _resolve_drag_source_control(e)
 
         _mark_last_interacted_line(target_line_idx)
 
-        active_drag_target_line_ref.current = None  # Reset highlight
+        active_drag_target_line_ref.current = None # Reset highlight
         highlighted_error_line_ref.current = None
 
         if not src_draggable or not isinstance(src_draggable.data, dict):
-            render_expression_lines_ui()  # Clear any visual artifacts from drag
+            render_expression_lines_ui() # Clear any visual artifacts from drag
             return
 
-        drag_data = src_draggable.data  # This is the dict from Draggable's data
-        # Make a copy to modify/add instance_id if needed
-        pill_spec_to_add = drag_data.copy()
+        drag_data = src_draggable.data # This is the dict from Draggable's data
+        pill_spec_to_add = drag_data.copy() # Make a copy to modify/add instance_id if needed
 
         source_type = drag_data.get("source")
 
@@ -2647,8 +2620,7 @@ def main(page: ft.Page):
                     # Remove the actual pill_spec that was stored (which is pill_spec_to_add here)
                     del expression_lines[original_line_idx][pill_found_at_idx]
                 else:
-                    print(
-                        f"Error: Could not find pill with instance_id {instance_id_to_move} in line {original_line_idx}")
+                    print(f"Error: Could not find pill with instance_id {instance_id_to_move} in line {original_line_idx}")
 
         elif source_type == "palette":
             # Pill from palette: always create a fresh instance for the builder.
@@ -2659,7 +2631,7 @@ def main(page: ft.Page):
         else:
             print(f"Error: Unknown drag source type: {source_type}")
             render_expression_lines_ui()
-            return  # Do not proceed if source is unknown
+            return # Do not proceed if source is unknown
 
         # Validate and add to the target line (append)
         if 0 <= target_line_idx < len(expression_lines):
@@ -2668,11 +2640,9 @@ def main(page: ft.Page):
 
                 # Bulk-number entry: strict single-space-separated values.
                 if " " in raw_label:
-                    tokens = _parse_custom_number_list_text(
-                        raw_label, max_items=7)
+                    tokens = _parse_custom_number_list_text(raw_label, max_items=7)
                     if not tokens:
-                        _show_rule_feedback(
-                            "Invalid number list. Use numbers separated by exactly one space (max 7).")
+                        _show_rule_feedback("Invalid number list. Use numbers separated by exactly one space (max 7).")
                         highlighted_error_line_ref.current = target_line_idx
                         _refresh_builder_ui()
                         return
@@ -2681,16 +2651,13 @@ def main(page: ft.Page):
 
                     list_labels = [p.get("label") for p in existing_line]
                     if "list" in list_labels:
-                        list_idx = max(i for i, lbl in enumerate(
-                            list_labels) if lbl == "list")
-                        current_elements = max(
-                            0, len(existing_line) - (list_idx + 1))
+                        list_idx = max(i for i, lbl in enumerate(list_labels) if lbl == "list")
+                        current_elements = max(0, len(existing_line) - (list_idx + 1))
                         remaining_capacity = max(0, 7 - current_elements)
                         tokens = tokens[:remaining_capacity]
 
                     if not tokens:
-                        _show_rule_feedback(
-                            "This list is full (max 7 elements).")
+                        _show_rule_feedback("This list is full (max 7 elements).")
                         highlighted_error_line_ref.current = target_line_idx
                         _refresh_builder_ui()
                         return
@@ -2701,11 +2668,9 @@ def main(page: ft.Page):
                         and any(str(p.get("label") or "") == "range" for p in existing_line)
                     )
                     if bulk_triplet_insert:
-                        start_v = _parse_non_negative_int_number_label(
-                            tokens[0])
+                        start_v = _parse_non_negative_int_number_label(tokens[0])
                         end_v = _parse_non_negative_int_number_label(tokens[1])
-                        step_v = _parse_non_negative_int_number_label(
-                            tokens[2])
+                        step_v = _parse_non_negative_int_number_label(tokens[2])
                         if (start_v is not None) and (end_v is not None) and (step_v is not None) and step_v > 0:
                             if len(list(range(start_v, end_v, step_v))) > 7:
                                 tokens = list(tokens)
@@ -2736,8 +2701,7 @@ def main(page: ft.Page):
                 # Single-number entry.
                 # Allow placing an "empty" custom number as a placeholder; user must type a valid value later.
                 if raw_label not in {"", "num"} and not _is_valid_custom_number_text(raw_label):
-                    _show_rule_feedback(
-                        "Invalid number. Use 1–3 digits, or a decimal like 12.3 (no trailing '.').")
+                    _show_rule_feedback("Invalid number. Use 1–3 digits, or a decimal like 12.3 (no trailing '.').")
                     highlighted_error_line_ref.current = target_line_idx
                     _refresh_builder_ui()
                     return
@@ -2749,8 +2713,7 @@ def main(page: ft.Page):
                 else:
                     raw_inner = _unquote_racket_string(raw_label)
                     if not _is_valid_custom_string_text(raw_inner):
-                        _show_rule_feedback(
-                            "String too long. Max 5 characters per pill.")
+                        _show_rule_feedback("String too long. Max 5 characters per pill.")
                         highlighted_error_line_ref.current = target_line_idx
                         _refresh_builder_ui()
                         return
@@ -2763,15 +2726,12 @@ def main(page: ft.Page):
                     # after insertion (matches num-custom behavior).
                     pill_spec_to_add["label"] = "var"
                 elif not _is_valid_custom_variable_name(raw_label):
-                    _show_rule_feedback(
-                        "Invalid variable name. Use 1–5 chars: start with a letter; then letters/digits/hyphen.")
+                    _show_rule_feedback("Invalid variable name. Use 1–5 chars: start with a letter; then letters/digits/hyphen.")
                     highlighted_error_line_ref.current = target_line_idx
                     _refresh_builder_ui()
                     return
-            candidate_line = list(
-                expression_lines[target_line_idx]) + [pill_spec_to_add]
-            candidate_line = _autocorrect_beginner_mode_range_end(
-                candidate_line, bulk_triplet_insert=False)
+            candidate_line = list(expression_lines[target_line_idx]) + [pill_spec_to_add]
+            candidate_line = _autocorrect_beginner_mode_range_end(candidate_line, bulk_triplet_insert=False)
             candidate_program = list(expression_lines)
             candidate_program[target_line_idx] = candidate_line
             validation = _validate_program(candidate_program)
@@ -2782,8 +2742,7 @@ def main(page: ft.Page):
                 return
             expression_lines[target_line_idx] = candidate_line
         else:
-            print(
-                f"Error: Target line index {target_line_idx} out of bounds during add.")
+            print(f"Error: Target line index {target_line_idx} out of bounds during add.")
             # Fallback: add to first line if target is invalid
             if expression_lines:
                 expression_lines[0].append(pill_spec_to_add)
@@ -2804,8 +2763,7 @@ def main(page: ft.Page):
         return True
 
     def on_leave_specific_pill_target(e: ft.DragTargetEvent):
-        # Make sure we are leaving the one we thought we were over
-        if active_drag_target_pill_ref.current == e.control.data.get("target_instance_id"):
+        if active_drag_target_pill_ref.current == e.control.data.get("target_instance_id"): # Make sure we are leaving the one we thought we were over
             active_drag_target_pill_ref.current = None
             active_drag_target_line_ref.current = None
             # Keep hover-leave lightweight during drag.
@@ -2821,9 +2779,8 @@ def main(page: ft.Page):
 
         _mark_last_interacted_line(target_line_idx)
 
-        active_drag_target_pill_ref.current = None  # Reset pill highlight
-        # Also reset line highlight as drop is handled
-        active_drag_target_line_ref.current = None
+        active_drag_target_pill_ref.current = None # Reset pill highlight
+        active_drag_target_line_ref.current = None # Also reset line highlight as drop is handled
         highlighted_error_line_ref.current = None
 
         if not src_draggable or not isinstance(src_draggable.data, dict):
@@ -2853,8 +2810,7 @@ def main(page: ft.Page):
                     del expression_lines[original_line_idx][pill_found_at_idx]
                     removed_from = (original_line_idx, pill_found_at_idx)
                 else:
-                    print(
-                        f"Error: Pill to move (id: {instance_id_to_move}) not found in original line {original_line_idx}.")
+                    print(f"Error: Pill to move (id: {instance_id_to_move}) not found in original line {original_line_idx}.")
                     _refresh_builder_ui()
                     return
         elif source_type == "palette":
@@ -2879,42 +2835,34 @@ def main(page: ft.Page):
                 from racket_list.rules import validate_insert_at
 
                 if pill_spec_to_insert.get("id") == "num-custom" and pill_spec_to_insert.get("category") == "number":
-                    raw_label = str(pill_spec_to_insert.get(
-                        "label") or "").strip()
+                    raw_label = str(pill_spec_to_insert.get("label") or "").strip()
 
                     # Bulk-number entry: strict single-space-separated values.
                     if " " in raw_label:
-                        tokens = _parse_custom_number_list_text(
-                            raw_label, max_items=7)
+                        tokens = _parse_custom_number_list_text(raw_label, max_items=7)
                         if not tokens:
-                            _show_rule_feedback(
-                                "Invalid number list. Use numbers separated by exactly one space (max 7).")
+                            _show_rule_feedback("Invalid number list. Use numbers separated by exactly one space (max 7).")
                             if removed_from is not None:
                                 src_line_idx, src_idx = removed_from
                                 if 0 <= src_line_idx < len(expression_lines):
-                                    expression_lines[src_line_idx].insert(
-                                        src_idx, pill_spec_to_insert)
+                                    expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                             _refresh_builder_ui()
                             return
 
                         existing_line = list(expression_lines[target_line_idx])
                         list_labels = [p.get("label") for p in existing_line]
                         if "list" in list_labels:
-                            list_idx = max(i for i, lbl in enumerate(
-                                list_labels) if lbl == "list")
-                            current_elements = max(
-                                0, len(existing_line) - (list_idx + 1))
+                            list_idx = max(i for i, lbl in enumerate(list_labels) if lbl == "list")
+                            current_elements = max(0, len(existing_line) - (list_idx + 1))
                             remaining_capacity = max(0, 7 - current_elements)
                             tokens = tokens[:remaining_capacity]
 
                         if not tokens:
-                            _show_rule_feedback(
-                                "This list is full (max 7 elements).")
+                            _show_rule_feedback("This list is full (max 7 elements).")
                             if removed_from is not None:
                                 src_line_idx, src_idx = removed_from
                                 if 0 <= src_line_idx < len(expression_lines):
-                                    expression_lines[src_line_idx].insert(
-                                        src_idx, pill_spec_to_insert)
+                                    expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                             _refresh_builder_ui()
                             return
 
@@ -2924,21 +2872,18 @@ def main(page: ft.Page):
                             new_pill["label"] = token
                             new_pill["instance_id"] = f"{new_pill.get('id')}-{_page_session_token()}-{sum(len(l) for l in expression_lines)}"
 
-                            validation = validate_insert_at(
-                                candidate_line, new_pill, insertion_idx)
+                            validation = validate_insert_at(candidate_line, new_pill, insertion_idx)
                             if not validation.ok:
                                 _show_rule_feedback(validation.message)
                                 if removed_from is not None:
                                     src_line_idx, src_idx = removed_from
                                     if 0 <= src_line_idx < len(expression_lines):
-                                        expression_lines[src_line_idx].insert(
-                                            src_idx, pill_spec_to_insert)
+                                        expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                                 _refresh_builder_ui()
                                 return
 
                             candidate_target_line = list(candidate_line)
-                            candidate_target_line.insert(
-                                insertion_idx, new_pill)
+                            candidate_target_line.insert(insertion_idx, new_pill)
                             candidate_target_line = _autocorrect_beginner_mode_range_end(
                                 candidate_target_line,
                                 bulk_triplet_insert=False,
@@ -2946,15 +2891,13 @@ def main(page: ft.Page):
 
                             candidate_program = list(expression_lines)
                             candidate_program[target_line_idx] = candidate_target_line
-                            prog_validation = _validate_program(
-                                candidate_program)
+                            prog_validation = _validate_program(candidate_program)
                             if not prog_validation.ok:
                                 _show_rule_feedback(prog_validation.message)
                                 if removed_from is not None:
                                     src_line_idx, src_idx = removed_from
                                     if 0 <= src_line_idx < len(expression_lines):
-                                        expression_lines[src_line_idx].insert(
-                                            src_idx, pill_spec_to_insert)
+                                        expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                                 _refresh_builder_ui()
                                 return
 
@@ -2968,13 +2911,11 @@ def main(page: ft.Page):
                     # Single-number entry.
                     # Allow placing an "empty" custom number as a placeholder; user must type a valid value later.
                     if raw_label not in {"", "num"} and not _is_valid_custom_number_text(raw_label):
-                        _show_rule_feedback(
-                            "Invalid number. Use 1–3 digits, or a decimal like 12.3 (no trailing '.').")
+                        _show_rule_feedback("Invalid number. Use 1–3 digits, or a decimal like 12.3 (no trailing '.').")
                         if removed_from is not None:
                             src_line_idx, src_idx = removed_from
                             if 0 <= src_line_idx < len(expression_lines):
-                                expression_lines[src_line_idx].insert(
-                                    src_idx, pill_spec_to_insert)
+                                expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                             _refresh_builder_ui()
                         return
 
@@ -2985,37 +2926,30 @@ def main(page: ft.Page):
                     else:
                         raw_inner = _unquote_racket_string(raw_label)
                         if not _is_valid_custom_string_text(raw_inner):
-                            _show_rule_feedback(
-                                "String too long. Max 5 characters per pill.")
+                            _show_rule_feedback("String too long. Max 5 characters per pill.")
                             if removed_from is not None:
                                 src_line_idx, src_idx = removed_from
                                 if 0 <= src_line_idx < len(expression_lines):
-                                    expression_lines[src_line_idx].insert(
-                                        src_idx, pill_spec_to_insert)
+                                    expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                                 _refresh_builder_ui()
                             return
-                        pill_spec_to_insert["label"] = _quote_racket_string(
-                            raw_inner)
+                        pill_spec_to_insert["label"] = _quote_racket_string(raw_inner)
 
                 if pill_spec_to_insert.get("id") == "var-custom" and pill_spec_to_insert.get("category") == "variable":
-                    raw_label = str(pill_spec_to_insert.get(
-                        "label") or "").strip()
+                    raw_label = str(pill_spec_to_insert.get("label") or "").strip()
                     # Allow placeholder/empty; keep a visible/editable placeholder label.
                     if raw_label in {"", "var"}:
                         pill_spec_to_insert["label"] = "var"
                     elif not _is_valid_custom_variable_name(raw_label):
-                        _show_rule_feedback(
-                            "Invalid variable name. Use 1–5 chars: start with a letter; then letters/digits/hyphen.")
+                        _show_rule_feedback("Invalid variable name. Use 1–5 chars: start with a letter; then letters/digits/hyphen.")
                         if removed_from is not None:
                             src_line_idx, src_idx = removed_from
                             if 0 <= src_line_idx < len(expression_lines):
-                                expression_lines[src_line_idx].insert(
-                                    src_idx, pill_spec_to_insert)
+                                expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                         _refresh_builder_ui()
                         return
 
-                validation = validate_insert_at(
-                    target_line, pill_spec_to_insert, insertion_idx)
+                validation = validate_insert_at(target_line, pill_spec_to_insert, insertion_idx)
                 if not validation.ok:
                     _show_rule_feedback(validation.message)
                     highlighted_error_line_ref.current = target_line_idx
@@ -3023,16 +2957,14 @@ def main(page: ft.Page):
                     if removed_from is not None:
                         src_line_idx, src_idx = removed_from
                         if 0 <= src_line_idx < len(expression_lines):
-                            expression_lines[src_line_idx].insert(
-                                src_idx, pill_spec_to_insert)
+                            expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                     _refresh_builder_ui()
                     return
 
                 # Program-level validation (cross-line variable scoping)
                 candidate_program = list(expression_lines)
                 candidate_target_line = list(target_line)
-                candidate_target_line.insert(
-                    insertion_idx, pill_spec_to_insert)
+                candidate_target_line.insert(insertion_idx, pill_spec_to_insert)
                 candidate_target_line = _autocorrect_beginner_mode_range_end(
                     candidate_target_line,
                     bulk_triplet_insert=False,
@@ -3045,8 +2977,7 @@ def main(page: ft.Page):
                     if removed_from is not None:
                         src_line_idx, src_idx = removed_from
                         if 0 <= src_line_idx < len(expression_lines):
-                            expression_lines[src_line_idx].insert(
-                                src_idx, pill_spec_to_insert)
+                            expression_lines[src_line_idx].insert(src_idx, pill_spec_to_insert)
                     _refresh_builder_ui()
                     return
 
@@ -3055,19 +2986,18 @@ def main(page: ft.Page):
                 expression_lines[target_line_idx] = candidate_target_line
             else:
                 # Fallback: if target pill somehow not found, append to line
-                print(
-                    f"Warning: Target pill (id: {target_instance_id}) for insertion not found in line {target_line_idx}. Appending instead.")
+                print(f"Warning: Target pill (id: {target_instance_id}) for insertion not found in line {target_line_idx}. Appending instead.")
                 target_line.append(pill_spec_to_insert)
         else:
-            print(
-                f"Error: Target line index {target_line_idx} for insertion out of bounds.")
+            print(f"Error: Target line index {target_line_idx} for insertion out of bounds.")
             # Fallback: try adding to the first line if expression_lines exists
             if expression_lines:
                 expression_lines[0].append(pill_spec_to_insert)
-            else:  # Should not happen
+            else: # Should not happen
                 expression_lines.append([pill_spec_to_insert])
 
         _refresh_builder_ui()
+
 
     _refresh_builder_ui()
 
@@ -3102,7 +3032,7 @@ def main(page: ft.Page):
                         "errorLineIndex": i,
                         "simulatedEvaluation": None
                     }
-            if error_line != -1:  # Error found within a line, no need to check further lines for this type of error
+            if error_line != -1: # Error found within a line, no need to check further lines for this type of error
                 break
 
         if paren_balance > 0:
@@ -3115,7 +3045,7 @@ def main(page: ft.Page):
             return {
                 "isValid": False,
                 "message": f"Syntax Error: Unmatched opening parenthesis, possibly around line {last_open_paren_line + 1 if last_open_paren_line != -1 else len(lines)}.",
-                "errorLineIndex": last_open_paren_line if last_open_paren_line != -1 else len(lines) - 1,
+                "errorLineIndex": last_open_paren_line if last_open_paren_line != -1 else len(lines) -1,
                 "simulatedEvaluation": None
             }
 
@@ -3123,6 +3053,7 @@ def main(page: ft.Page):
         # For now, only parenthesis balancing.
 
         return {"isValid": True, "message": "Local checks passed.", "errorLineIndex": None, "simulatedEvaluation": None}
+
 
     # Pure helper imports used by code generation, OneCompiler transport, and trace mapping.
     # Keeping imports local to main() makes ownership and wiring explicit in one place.
@@ -3230,8 +3161,7 @@ def main(page: ft.Page):
         Traceability: REQ-UI-FUNC-016..019.
         """
 
-        status, details, color_key = _format_onecompiler_for_display_pure(
-            result_dict)
+        status, details, color_key = _format_onecompiler_for_display_pure(result_dict)
         ui_color = ft.Colors.GREEN_700 if color_key == "green" else ft.Colors.RED_ACCENT_700
         return status, details, ui_color
 
@@ -3311,8 +3241,7 @@ def main(page: ft.Page):
                 except Exception as e:
                     return _onecompiler_processing_error_result(e)
 
-                _log_onecompiler_response(
-                    payload, data, note="HTTP 2xx (trace)" if parse_trace else "HTTP 2xx")
+                _log_onecompiler_response(payload, data, note="HTTP 2xx (trace)" if parse_trace else "HTTP 2xx")
                 return _parse_onecompiler_data(data, parse_trace=parse_trace)
         except urllib.error.HTTPError as e:
             body = None
@@ -3321,16 +3250,13 @@ def main(page: ft.Page):
             except Exception as ex:
                 _log_ui(f"OneCompiler HTTPError body decode failed: {ex}")
                 body = None
-            _log_onecompiler_response(payload, {"http_error": getattr(
-                e, "code", None), "reason": getattr(e, "reason", None), "body": body}, note="HTTPError")
+            _log_onecompiler_response(payload, {"http_error": getattr(e, "code", None), "reason": getattr(e, "reason", None), "body": body}, note="HTTPError")
             return _onecompiler_http_exception_result(getattr(e, "code", None), str(getattr(e, "reason", "")), body)
         except urllib.error.URLError as e:
-            _log_onecompiler_response(payload, {"url_error": str(
-                getattr(e, "reason", e))}, note="URLError")
+            _log_onecompiler_response(payload, {"url_error": str(getattr(e, "reason", e))}, note="URLError")
             return _onecompiler_url_error_result(str(getattr(e, "reason", e)))
         except Exception as e:
-            _log_onecompiler_response(
-                payload, {"unexpected": str(e)}, note="Exception")
+            _log_onecompiler_response(payload, {"unexpected": str(e)}, note="Exception")
             return _onecompiler_url_error_result(f"Unexpected Error: {e}")
 
     async def _post_onecompiler_payload_web(payload: dict, *, parse_trace: bool = False) -> dict:
@@ -3350,8 +3276,7 @@ def main(page: ft.Page):
             if pyfetch is None:
                 raise RuntimeError("pyodide.http.pyfetch is unavailable")
         except Exception as e:
-            _log_onecompiler_response(payload, {"pyfetch_import_error": str(
-                e)}, note="Web import error; falling back to stdlib")
+            _log_onecompiler_response(payload, {"pyfetch_import_error": str(e)}, note="Web import error; falling back to stdlib")
             return await asyncio.to_thread(_post_onecompiler_payload, payload, parse_trace=parse_trace)
 
         # Browser fetch forbids setting User-Agent manually; the browser provides it.
@@ -3360,26 +3285,12 @@ def main(page: ft.Page):
             "Accept": "*/*",
         }
 
-        def _browser_hostname() -> str:
-            try:
-                from js import window  # type: ignore
-
-                host = str(getattr(getattr(window, "location", None),
-                           "hostname", "") or "").strip().lower()
-                if ":" in host:
-                    host = host.split(":", 1)[0]
-                return host
-            except Exception:
-                return ""
-
         timeout_sec = _onecompiler_timeout_sec()
         api_url = _onecompiler_api_url()
         proxy_url = _onecompiler_web_proxy_url()
-        origin_host = _browser_hostname()
-        web_target_url = _select_onecompiler_web_target(
-            api_url, proxy_url, origin_host)
-        using_proxy = bool(
-            proxy_url) and web_target_url.strip() == proxy_url.strip()
+        origin_host = _runtime_browser_hostname()
+        web_target_url = _select_onecompiler_web_target(api_url, proxy_url, origin_host)
+        using_proxy = bool(proxy_url) and web_target_url.strip() == proxy_url.strip()
 
         try:
             response = await asyncio.wait_for(
@@ -3394,18 +3305,15 @@ def main(page: ft.Page):
             status = int(getattr(response, "status", 0) or 0)
             body_text = await response.string()
         except asyncio.TimeoutError:
-            _log_onecompiler_response(
-                payload, {"timeout": timeout_sec, "url": web_target_url}, note="Web timeout")
+            _log_onecompiler_response(payload, {"timeout": timeout_sec, "url": web_target_url}, note="Web timeout")
             return _onecompiler_timeout_result(timeout_sec)
         except Exception as e:
             err_text = str(e)
-            _log_onecompiler_response(payload, {
-                                      "web_fetch_error": err_text, "url": web_target_url}, note="Web fetch error")
+            _log_onecompiler_response(payload, {"web_fetch_error": err_text, "url": web_target_url}, note="Web fetch error")
             return _onecompiler_web_fetch_error_result(err_text, using_proxy=using_proxy)
 
         if status < 200 or status >= 300:
-            _log_onecompiler_response(payload, {
-                                      "http_error": status, "body": body_text, "url": web_target_url}, note="Web HTTP error")
+            _log_onecompiler_response(payload, {"http_error": status, "body": body_text, "url": web_target_url}, note="Web HTTP error")
             if status == 403 and "1010" in str(body_text or ""):
                 return {
                     "isValid": False,
@@ -3433,8 +3341,7 @@ def main(page: ft.Page):
         except Exception as e:
             return _onecompiler_processing_error_result(e)
 
-        _log_onecompiler_response(
-            payload, data, note="Web HTTP 2xx (trace)" if parse_trace else "Web HTTP 2xx")
+        _log_onecompiler_response(payload, data, note="Web HTTP 2xx (trace)" if parse_trace else "Web HTTP 2xx")
         return _parse_onecompiler_data(data, parse_trace=parse_trace)
 
     def _call_onecompiler_sync(code: str) -> dict:
@@ -3459,8 +3366,7 @@ def main(page: ft.Page):
             wrapper_prefix="rl-",
             traced_builtins=_TRACE_BUILTINS,
         )
-        payload = _build_onecompiler_payload(
-            traced["source"], custom_id=_random_onecompiler_id())
+        payload = _build_onecompiler_payload(traced["source"], custom_id=_random_onecompiler_id())
         result = _post_onecompiler_payload(payload, parse_trace=True)
         result["trace_meta"] = {
             "wrappers": sorted(traced.get("wrappers") or []),
@@ -3481,6 +3387,7 @@ def main(page: ft.Page):
             return await _post_onecompiler_payload_web(payload, parse_trace=False)
         return await asyncio.to_thread(_call_onecompiler_sync, code)
 
+
     async def check_syntax_action_onecompiler_trace(program_lines: list[list[dict]]) -> dict:
         """Trace-enabled OneCompiler call (backend-only).
 
@@ -3493,8 +3400,7 @@ def main(page: ft.Page):
                 wrapper_prefix="rl-",
                 traced_builtins=_TRACE_BUILTINS,
             )
-            payload = _build_onecompiler_payload(
-                traced["source"], custom_id=_random_onecompiler_id())
+            payload = _build_onecompiler_payload(traced["source"], custom_id=_random_onecompiler_id())
             result = await _post_onecompiler_payload_web(payload, parse_trace=True)
             result["trace_meta"] = {
                 "wrappers": sorted(traced.get("wrappers") or []),
@@ -3503,6 +3409,7 @@ def main(page: ft.Page):
             return result
 
         return await asyncio.to_thread(_call_onecompiler_trace_sync, program_lines)
+
 
     # === 12) Evaluation/Status Presentation State ===
     # Shared message state survives Edit/Run rebuilds and keeps user feedback stable.
@@ -3559,22 +3466,20 @@ def main(page: ft.Page):
             try:
                 page.eval_result_scroll_ctrl.update()
             except Exception as ex:
-                _log_ui(
-                    f"_set_eval_display: eval_result_scroll_ctrl.update failed: {ex}")
+                _log_ui(f"_set_eval_display: eval_result_scroll_ctrl.update failed: {ex}")
 
         if hasattr(page, "eval_result_text") and page.eval_result_text is not None:
             try:
                 page.eval_result_text.update()
             except Exception as ex:
-                _log_ui(
-                    f"_set_eval_display: eval_result_text.update failed: {ex}")
+                _log_ui(f"_set_eval_display: eval_result_text.update failed: {ex}")
 
         if hasattr(page, "eval_result_icon") and page.eval_result_icon is not None:
             try:
                 page.eval_result_icon.update()
             except Exception as ex:
-                _log_ui(
-                    f"_set_eval_display: eval_result_icon.update failed: {ex}")
+                _log_ui(f"_set_eval_display: eval_result_icon.update failed: {ex}")
+
 
     # === 13) Run-Mode Sequence Engine State and Controls ===
     # Stores render lifecycle, pause/play semantics, and sequence navigation state.
@@ -3650,8 +3555,7 @@ def main(page: ft.Page):
             try:
                 ctrl.update()
             except Exception as ex:
-                _log_ui(
-                    f"_sync_sequence_overlay_ui: {label}.update failed: {ex}")
+                _log_ui(f"_sync_sequence_overlay_ui: {label}.update failed: {ex}")
 
         total = len(animation_controls.get("steps") or [])
         idx = int(animation_controls.get("current_idx") or 0)
@@ -3683,305 +3587,21 @@ def main(page: ft.Page):
         paused = bool(animation_controls.get("paused"))
         active_run = rendering and (not paused)
         if play_btn is not None:
-            play_btn.icon = ft.Icons.PAUSE_CIRCLE_FILLED if (
-                playing or active_run) else ft.Icons.PLAY_CIRCLE_FILL
+            play_btn.icon = ft.Icons.PAUSE_CIRCLE_FILLED if (playing or active_run) else ft.Icons.PLAY_CIRCLE_FILL
             play_btn.tooltip = "Pause" if (playing or active_run) else "Play"
             play_btn.disabled = False if total else True
             _safe_control_update(play_btn, "play_btn")
 
-        nav_enabled = bool(total) and total > 1 and (
-            not playing) and ((not rendering) or paused)
+        nav_enabled = bool(total) and total > 1 and (not playing) and ((not rendering) or paused)
         if back_btn is not None:
             back_btn.disabled = (not nav_enabled) or idx <= 0
-            back_btn.icon_color = ft.Colors.WHITE if (
-                nav_enabled and idx > 0) else ft.Colors.BLUE_GREY_400
+            back_btn.icon_color = ft.Colors.WHITE if (nav_enabled and idx > 0) else ft.Colors.BLUE_GREY_400
             _safe_control_update(back_btn, "back_btn")
 
         if next_btn is not None:
             next_btn.disabled = (not nav_enabled) or idx >= (total - 1)
-            next_btn.icon_color = ft.Colors.WHITE if (
-                nav_enabled and idx < (total - 1)) else ft.Colors.BLUE_GREY_400
+            next_btn.icon_color = ft.Colors.WHITE if (nav_enabled and idx < (total - 1)) else ft.Colors.BLUE_GREY_400
             _safe_control_update(next_btn, "next_btn")
-
-    async def _run_blocking_with_runtime_fallback(func, *args):
-        """Run blocking work in a thread when supported, otherwise inline.
-
-        Static web builds run in Pyodide where thread pools may be unavailable.
-        In that runtime we execute inline to keep play/render controls functional.
-        """
-
-        try:
-            return await asyncio.to_thread(func, *args)
-        except RuntimeError as ex:
-            if "thread" not in str(ex).lower():
-                raise
-            if bool(getattr(page, "web", False)):
-                # Never run long blocking loops inline on web runtimes.
-                raise
-            return func(*args)
-        except NotImplementedError:
-            if bool(getattr(page, "web", False)):
-                # Never run long blocking loops inline on web runtimes.
-                raise
-            return func(*args)
-
-    async def _run_visual_simulation_web_cooperative(*, preview_only: bool = False) -> bool:
-        """Web-safe sequence rendering that keeps the event loop responsive.
-
-        Pyodide runs on a single thread, so blocking sleeps can prevent pause
-        button clicks from being processed. This renderer uses cooperative
-        asyncio sleeps and polls `animation_controls["paused"]` continuously.
-        """
-
-        start_epoch = int(animation_controls.get("render_epoch", 0) or 0)
-
-        def _should_cancel() -> bool:
-            if page_mode.get("mode") != "run":
-                return True
-            now_epoch = int(animation_controls.get("render_epoch", 0) or 0)
-            return now_epoch != start_epoch
-
-        async def _sleep_cooperative(seconds: float) -> None:
-            remaining = max(0.0, float(seconds))
-            while remaining > 0.0:
-                if _should_cancel():
-                    raise RuntimeError("__render_cancelled__")
-                while bool(animation_controls.get("paused")):
-                    if _should_cancel():
-                        raise RuntimeError("__render_cancelled__")
-                    await asyncio.sleep(0.03)
-                chunk = 0.03 if remaining > 0.03 else remaining
-                await asyncio.sleep(chunk)
-                remaining -= chunk
-            if _should_cancel():
-                raise RuntimeError("__render_cancelled__")
-
-        def _as_text(value) -> str:
-            if value is None:
-                return ""
-            return str(value)
-
-        def _render_text_frame(title: str, detail: str = "") -> None:
-            container = animation_controls.get("container")
-            if container is None:
-                return
-            controls = [
-                ft.Text(title, size=28, weight="bold", color=ft.Colors.WHITE),
-            ]
-            if detail:
-                controls.append(ft.Container(height=10))
-                controls.append(
-                    ft.Text(detail, size=18, color=ft.Colors.WHITE70, selectable=True))
-            container.content = ft.Container(
-                content=ft.Column(
-                    controls,
-                    alignment=ft.MainAxisAlignment.CENTER,
-                    horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-                ),
-                alignment=ft.Alignment(0, 0),
-                expand=True,
-            )
-            try:
-                page.update()
-            except Exception as ex:
-                _log_ui(
-                    f"_run_visual_simulation_web_cooperative update failed: {ex}")
-
-        steps = animation_controls.get("steps") or []
-        if not steps:
-            result_text = _as_text(
-                animation_controls.get("result_text")).strip()
-            _render_text_frame(
-                "Evaluation Result",
-                result_text or "No animation steps available for this expression.",
-            )
-            return True
-
-        try:
-            idx = int(animation_controls.get("current_idx") or 0)
-        except Exception:
-            idx = 0
-        idx = max(0, min(idx, len(steps) - 1))
-        step = steps[idx]
-
-        step_type = _as_text(step.get("type") or "unknown")
-        title_text = f"Executing: ({step_type} ...)"
-        if step_type == "map":
-            title_text = f"Executing: (map {_as_text(step.get('func_name') or 'func')} ...)"
-        elif step_type in {"foldl", "foldr"}:
-            title_text = f"Executing: ({step_type} {_as_text(step.get('op') or 'op')} {_as_text(step.get('base') or '0')} ...)"
-        elif step_type == "filter":
-            title_text = f"Executing: (filter {_as_text(step.get('predicate') or 'pred')} ...)"
-
-        values = step.get("values") or []
-        out_values = step.get("out_values")
-        out_value = step.get("out_value")
-
-        def _list_text(raw) -> str:
-            if isinstance(raw, list):
-                return "(" + " ".join(str(v) for v in raw) + ")"
-            return _as_text(raw)
-
-        _render_text_frame(title_text)
-        if preview_only:
-            return True
-        await _sleep_cooperative(0.26)
-
-        if step_type == "range":
-            start = step.get("start")
-            end = step.get("end")
-            generated = []
-            seq = values if isinstance(values, list) else []
-            if not seq:
-                _render_text_frame(title_text, f"range {start} {end} -> ()")
-                await _sleep_cooperative(0.20)
-                return True
-            for idx_item, item in enumerate(seq, start=1):
-                generated.append(item)
-                _render_text_frame(
-                    title_text,
-                    f"range {start} {end}\nstep {idx_item}/{len(seq)}\noutput: {_list_text(generated)}",
-                )
-                await _sleep_cooperative(0.16)
-            return True
-
-        if step_type == "map":
-            seq = values if isinstance(values, list) else []
-            mapped = out_values if isinstance(out_values, list) else []
-            built = []
-            if not seq:
-                _render_text_frame(title_text, f"input: {_list_text(values)}")
-                await _sleep_cooperative(0.18)
-                return True
-            for i, src in enumerate(seq):
-                dst = mapped[i] if i < len(mapped) else "?"
-                built.append(dst)
-                _render_text_frame(
-                    title_text,
-                    f"map {_as_text(step.get('func_name') or 'func')}\n{src} -> {dst}\noutput: {_list_text(built)}",
-                )
-                await _sleep_cooperative(0.16)
-            return True
-
-        if step_type == "filter":
-            seq = values if isinstance(values, list) else []
-            kept = []
-            target = out_values if isinstance(out_values, list) else []
-            pred = _as_text(step.get("predicate") or "pred")
-            for item in seq:
-                keep = item in target if target else False
-                if keep:
-                    kept.append(item)
-                marker = "keep" if keep else "drop"
-                _render_text_frame(
-                    title_text,
-                    f"filter {pred}\n{item}: {marker}\noutput: {_list_text(kept)}",
-                )
-                await _sleep_cooperative(0.16)
-            if not seq:
-                _render_text_frame(title_text, f"output: {_list_text(target)}")
-                await _sleep_cooperative(0.18)
-            return True
-
-        if step_type == "take":
-            seq = values if isinstance(values, list) else []
-            n = int(step.get("n") or 0)
-            built = []
-            for i, item in enumerate(seq):
-                if i >= n:
-                    break
-                built.append(item)
-                _render_text_frame(
-                    title_text,
-                    f"take {n}\ninput: {_list_text(seq)}\noutput: {_list_text(built)}",
-                )
-                await _sleep_cooperative(0.15)
-            if not built:
-                _render_text_frame(
-                    title_text, f"output: {_list_text(out_values or [])}")
-                await _sleep_cooperative(0.18)
-            return True
-
-        if step_type == "sort":
-            seq = values if isinstance(values, list) else []
-            final_out = out_values if isinstance(out_values, list) else []
-            _render_text_frame(title_text, f"input: {_list_text(seq)}")
-            await _sleep_cooperative(0.16)
-            if final_out:
-                for i in range(1, len(final_out) + 1):
-                    partial = final_out[:i]
-                    _render_text_frame(
-                        title_text,
-                        f"sorted prefix: {_list_text(partial)}",
-                    )
-                    await _sleep_cooperative(0.12)
-            _render_text_frame(title_text, f"output: {_list_text(final_out)}")
-            await _sleep_cooperative(0.16)
-            return True
-
-        if step_type == "cons":
-            elem = step.get("element")
-            seq = values if isinstance(values, list) else []
-            _render_text_frame(
-                title_text, f"cons {_as_text(elem)} onto {_list_text(seq)}")
-            await _sleep_cooperative(0.16)
-            _render_text_frame(
-                title_text,
-                f"output: {_list_text(out_values if out_values is not None else [elem] + list(seq))}",
-            )
-            await _sleep_cooperative(0.18)
-            return True
-
-        if step_type in {"foldl", "foldr"}:
-            seq = values if isinstance(values, list) else []
-            op = _as_text(step.get("op") or "op")
-            acc = step.get("base")
-            if not seq:
-                _render_text_frame(title_text, f"base: {_as_text(acc)}")
-                await _sleep_cooperative(0.18)
-                return True
-            for i, item in enumerate(seq, start=1):
-                _render_text_frame(
-                    title_text,
-                    f"{step_type} {op}\nstep {i}/{len(seq)}\nacc with {item}",
-                )
-                await _sleep_cooperative(0.15)
-            _render_text_frame(
-                title_text, f"final accumulator: {_as_text(out_value or acc)}")
-            await _sleep_cooperative(0.16)
-            return True
-
-        if step_type in {"first", "rest", "empty?", "display"}:
-            detail_lines = []
-            if values:
-                detail_lines.append(f"input: {_list_text(values)}")
-            if out_values is not None:
-                detail_lines.append(f"output: {_list_text(out_values)}")
-            elif out_value is not None:
-                detail_lines.append(f"output: {_as_text(out_value)}")
-            elif step.get("value") is not None:
-                detail_lines.append(f"value: {_as_text(step.get('value'))}")
-            _render_text_frame(title_text, "\n".join(detail_lines))
-            await _sleep_cooperative(0.20)
-            return True
-
-        # Generic fallback: progressively reveal available step fields.
-        details = []
-        if values:
-            details.append(f"input: {_list_text(values)}")
-        if out_values is not None:
-            details.append(f"output: {_list_text(out_values)}")
-        elif out_value is not None:
-            details.append(f"output: {_as_text(out_value)}")
-        for i in range(1, len(details) + 1):
-            _render_text_frame(title_text, "\n".join(details[:i]))
-            await _sleep_cooperative(0.14)
-
-        if not details:
-            _render_text_frame(title_text, str(step))
-            await _sleep_cooperative(0.18)
-
-        return True
 
     async def _render_sequence_step(*, preview_only: bool = False) -> bool:
         steps = animation_controls.get("steps") or []
@@ -3990,57 +3610,29 @@ def main(page: ft.Page):
         if animation_controls.get("rendering"):
             return False
 
-        running_on_pyodide_web = bool(
-            getattr(page, "web", False)) and _is_pyodide_runtime()
-        effective_preview_only = bool(preview_only)
-
         idx = int(animation_controls.get("current_idx") or 0)
         idx = max(0, min(idx, len(steps) - 1))
         animation_controls["current_idx"] = idx
         animation_controls["rendering"] = True
         animation_controls["paused"] = False
         previous_preview_only = bool(animation_controls.get("preview_only"))
-        previous_web_fast_mode = bool(animation_controls.get("web_fast_mode"))
-        previous_cooperative_web_sleep = bool(
-            animation_controls.get("cooperative_web_sleep"))
+        supports_async_renderer = bool(getattr(visual_engine, "ASYNC_RENDER_ENABLED", False))
+        use_web_fallback = _use_deployed_web_animation_fallback() and not supports_async_renderer
+        effective_preview_only = bool(preview_only) or use_web_fallback
         animation_controls["preview_only"] = effective_preview_only
-        animation_controls["web_fast_mode"] = False
-        animation_controls["cooperative_web_sleep"] = False
+        animation_controls["web_animation_fallback"] = use_web_fallback
         _sync_sequence_overlay_ui()
         try:
-            if running_on_pyodide_web:
-                # Hosted web should keep the full visual-engine animation language
-                # (boxes, transitions, map/filter/fold visuals).
-                animation_controls["cooperative_web_sleep"] = True
-                visual_engine.run_visual_simulation(
-                    page, page_mode, animation_controls)
-            else:
-                await _run_blocking_with_runtime_fallback(
-                    visual_engine.run_visual_simulation,
-                    page,
-                    page_mode,
-                    animation_controls,
-                )
+            await visual_engine.run_visual_simulation_async(page, page_mode, animation_controls)
             return True
         except RuntimeError as ex:
             if "__render_cancelled__" in str(ex):
                 return False
-            if bool(getattr(page, "web", False)) and "thread" in str(ex).lower():
-                # Fallback only when thread-backed visual engine cannot run.
-                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
-                return True
-            raise
-        except NotImplementedError:
-            if bool(getattr(page, "web", False)):
-                # Fallback only when thread-backed visual engine cannot run.
-                await _run_visual_simulation_web_cooperative(preview_only=effective_preview_only)
-                return True
             raise
         finally:
             animation_controls["rendering"] = False
             animation_controls["preview_only"] = previous_preview_only
-            animation_controls["web_fast_mode"] = previous_web_fast_mode
-            animation_controls["cooperative_web_sleep"] = previous_cooperative_web_sleep
+            animation_controls["web_animation_fallback"] = False
             _sync_sequence_overlay_ui()
 
     async def _render_sequence_event() -> bool:
@@ -4117,8 +3709,7 @@ def main(page: ft.Page):
         _sync_sequence_overlay_ui()
         task = animation_controls.get("play_task")
         if task is None or task.done():
-            animation_controls["play_task"] = asyncio.create_task(
-                _run_sequence_autoplay())
+            animation_controls["play_task"] = asyncio.create_task(_run_sequence_autoplay())
 
     async def _on_sequence_back(e=None):
         steps = animation_controls.get("steps") or []
@@ -4202,11 +3793,9 @@ def main(page: ft.Page):
 
         left_controls: list[ft.Control] = []
         if load_error:
-            left_controls.append(
-                ft.Text(load_error, color=ft.Colors.RED_300, size=12, no_wrap=False))
+            left_controls.append(ft.Text(load_error, color=ft.Colors.RED_300, size=12, no_wrap=False))
         elif not groups:
-            left_controls.append(ft.Text(
-                "No examples found in src/examples.", color=ft.Colors.WHITE_70, size=12))
+            left_controls.append(ft.Text("No examples found in src/examples.", color=ft.Colors.WHITE_70, size=12))
         else:
             for group in groups:
                 left_controls.append(
@@ -4221,8 +3810,7 @@ def main(page: ft.Page):
                     )
                 )
                 for entry in group.examples:
-                    is_selected = bool(
-                        selected_entry and selected_entry.key == entry.key)
+                    is_selected = bool(selected_entry and selected_entry.key == entry.key)
                     left_controls.append(
                         ft.TextButton(
                             content=ft.Text(
@@ -4231,21 +3819,17 @@ def main(page: ft.Page):
                                 color=ft.Colors.WHITE if is_selected else ft.Colors.WHITE_70,
                                 weight=ft.FontWeight.W_600 if is_selected else ft.FontWeight.W_400,
                             ),
-                            on_click=lambda e, key=entry.key: _select_example_key(
-                                key),
+                            on_click=lambda e, key=entry.key: _select_example_key(key),
                             style=ft.ButtonStyle(
-                                padding=ft.Padding.symmetric(
-                                    horizontal=20, vertical=4),
-                                bgcolor=ft.Colors.with_opacity(
-                                    0.22, ft.Colors.LIGHT_BLUE_200) if is_selected else None,
+                                padding=ft.Padding.symmetric(horizontal=20, vertical=4),
+                                bgcolor=ft.Colors.with_opacity(0.22, ft.Colors.LIGHT_BLUE_200) if is_selected else None,
                             ),
                         )
                     )
 
         preview_title = selected_entry.name if selected_entry else "Example Preview"
         preview_version = selected_entry.resolved_version if selected_entry else None
-        preview_text = "\n".join(
-            selected_entry.code_lines) if selected_entry else "Select an example from the left panel."
+        preview_text = "\n".join(selected_entry.code_lines) if selected_entry else "Select an example from the left panel."
 
         right_panel = ft.Container(
             content=ft.Column(
@@ -4254,10 +3838,8 @@ def main(page: ft.Page):
                         [
                             ft.Row(
                                 [
-                                    ft.Icon(
-                                        ft.Icons.DESCRIPTION, color=ft.Colors.LIGHT_BLUE_200, size=18),
-                                    ft.Text(preview_title, color=ft.Colors.WHITE,
-                                            size=16, weight=ft.FontWeight.BOLD),
+                                    ft.Icon(ft.Icons.DESCRIPTION, color=ft.Colors.LIGHT_BLUE_200, size=18),
+                                    ft.Text(preview_title, color=ft.Colors.WHITE, size=16, weight=ft.FontWeight.BOLD),
                                 ],
                                 spacing=8,
                             ),
@@ -4268,10 +3850,8 @@ def main(page: ft.Page):
                                     size=11,
                                     weight=ft.FontWeight.W_600,
                                 ),
-                                padding=ft.Padding.symmetric(
-                                    horizontal=8, vertical=4),
-                                bgcolor=ft.Colors.with_opacity(
-                                    0.22, ft.Colors.LIGHT_BLUE_300),
+                                padding=ft.Padding.symmetric(horizontal=8, vertical=4),
+                                bgcolor=ft.Colors.with_opacity(0.22, ft.Colors.LIGHT_BLUE_300),
                                 border_radius=999,
                                 visible=bool(preview_version),
                             ),
@@ -4288,15 +3868,13 @@ def main(page: ft.Page):
                             max_lines=20,
                             expand=True,
                             text_size=13,
-                            text_style=ft.TextStyle(
-                                font_family="monospace", color=ft.Colors.WHITE),
+                            text_style=ft.TextStyle(font_family="monospace", color=ft.Colors.WHITE),
                             border=ft.InputBorder.NONE,
                             bgcolor=ft.Colors.TRANSPARENT,
                         ),
                         expand=True,
                         bgcolor=ft.Colors.with_opacity(0.24, ft.Colors.BLACK),
-                        border=ft.Border.all(
-                            1, ft.Colors.with_opacity(0.24, ft.Colors.WHITE)),
+                        border=ft.Border.all(1, ft.Colors.with_opacity(0.24, ft.Colors.WHITE)),
                         border_radius=12,
                         padding=10,
                     ),
@@ -4319,8 +3897,7 @@ def main(page: ft.Page):
             ),
             expand=True,
             bgcolor=ft.Colors.with_opacity(0.09, ft.Colors.BLACK),
-            border=ft.Border.all(
-                1, ft.Colors.with_opacity(0.18, ft.Colors.WHITE)),
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.18, ft.Colors.WHITE)),
             border_radius=12,
             padding=12,
         )
@@ -4331,8 +3908,7 @@ def main(page: ft.Page):
                     ft.Row(
                         [
                             ft.Container(
-                                content=ft.Text(
-                                    "Example Loader", color=ft.Colors.WHITE, size=16, weight=ft.FontWeight.BOLD),
+                                content=ft.Text("Example Loader", color=ft.Colors.WHITE, size=16, weight=ft.FontWeight.BOLD),
                                 margin=ft.Margin.only(left=10),
                             ),
                             ft.IconButton(
@@ -4347,13 +3923,10 @@ def main(page: ft.Page):
                     ft.Row(
                         [
                             ft.Container(
-                                content=ft.Column(
-                                    left_controls, scroll=ft.ScrollMode.HIDDEN, expand=True),
+                                content=ft.Column(left_controls, scroll=ft.ScrollMode.HIDDEN, expand=True),
                                 width=280,
-                                bgcolor=ft.Colors.with_opacity(
-                                    0.13, ft.Colors.BLACK),
-                                border=ft.Border.all(
-                                    1, ft.Colors.with_opacity(0.18, ft.Colors.WHITE)),
+                                bgcolor=ft.Colors.with_opacity(0.13, ft.Colors.BLACK),
+                                border=ft.Border.all(1, ft.Colors.with_opacity(0.18, ft.Colors.WHITE)),
                                 border_radius=12,
                                 padding=10,
                                 expand=False,
@@ -4371,19 +3944,16 @@ def main(page: ft.Page):
             width=950,
             height=530,
             bgcolor=ft.Colors.with_opacity(0.9, "#1f2a44"),
-            border=ft.Border.all(
-                1, ft.Colors.with_opacity(0.25, ft.Colors.WHITE)),
+            border=ft.Border.all(1, ft.Colors.with_opacity(0.25, ft.Colors.WHITE)),
             border_radius=16,
             padding=16,
-            shadow=ft.BoxShadow(blur_radius=28, spread_radius=2,
-                                color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
+            shadow=ft.BoxShadow(blur_radius=28, spread_radius=2, color=ft.Colors.with_opacity(0.35, ft.Colors.BLACK)),
         )
 
         return ft.Container(
             expand=True,
             bgcolor=ft.Colors.with_opacity(0.12, ft.Colors.BLACK),
-            content=ft.Container(content=popup_card,
-                                 alignment=ft.Alignment(0, 0), expand=True),
+            content=ft.Container(content=popup_card, alignment=ft.Alignment(0, 0), expand=True),
         )
 
     def update_code_view(*, clear_eval: bool = True):
@@ -4406,6 +3976,7 @@ def main(page: ft.Page):
             return
         # Also clear evaluation result if any
         _set_eval_display("", level="info")
+
 
     def build_main_content():
         mode = page_mode['mode']
@@ -4453,8 +4024,7 @@ def main(page: ft.Page):
 
         builder_area_content = ft.Column(
             [
-                ft.Text("Expression Builder", size=16,
-                        weight="bold", color=ft.Colors.BLACK),
+                ft.Text("Expression Builder", size=16, weight="bold", color=ft.Colors.BLACK),
                 lines_container_ctrl,
                 builder_actions_row,
             ],
@@ -4470,12 +4040,10 @@ def main(page: ft.Page):
             padding=15,
             expand=True,
             alignment=ft.Alignment(-1, -1),
-            shadow=ft.BoxShadow(
-                blur_radius=3, color=ft.Colors.with_opacity(0.1, ft.Colors.BLACK))
+            shadow=ft.BoxShadow(blur_radius=3, color=ft.Colors.with_opacity(0.1, ft.Colors.BLACK))
         )
 
-        page.code_view_text = ft.Text(
-            "Code view: (empty)", size=14, color=ft.Colors.WHITE, font_family="monospace", selectable=True)
+        page.code_view_text = ft.Text("Code view: (empty)", size=14, color=ft.Colors.WHITE, font_family="monospace", selectable=True)
         page.code_view_text.key = "code-view"
         code_view_scroll = ft.Container(
             content=ft.Column([
@@ -4512,8 +4080,7 @@ def main(page: ft.Page):
                 ft.Row(
                     [
                         page.eval_result_icon,
-                        ft.Container(
-                            content=page.eval_result_text, expand=True),
+                        ft.Container(content=page.eval_result_text, expand=True),
                     ],
                     spacing=8,
                     alignment=ft.MainAxisAlignment.START,
@@ -4573,17 +4140,14 @@ def main(page: ft.Page):
 
         async def _copy_eval_to_clipboard(e=None):
             text = getattr(page, "eval_result_text", None)
-            text_val = text.value if text and isinstance(
-                text.value, str) else ""
+            text_val = text.value if text and isinstance(text.value, str) else ""
             await _copy_text_to_clipboard(text_val)
 
         code_header_row = ft.Row(
             [
                 ft.Row([
-                    ft.Icon(ft.Icons.CODE_OUTLINED,
-                            color=ft.Colors.WHITE, size=16),
-                    ft.Text("Code View", weight=ft.FontWeight.BOLD,
-                            color=ft.Colors.WHITE),
+                    ft.Icon(ft.Icons.CODE_OUTLINED, color=ft.Colors.WHITE, size=16),
+                    ft.Text("Code View", weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                 ], spacing=6),
                 ft.IconButton(
                     icon=ft.Icons.CONTENT_COPY,
@@ -4600,10 +4164,8 @@ def main(page: ft.Page):
         eval_header_row = ft.Row(
             [
                 ft.Row([
-                    ft.Icon(ft.Icons.ANALYTICS_OUTLINED,
-                            color=ft.Colors.WHITE, size=16),
-                    ft.Text("Evaluation / Status",
-                            weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
+                    ft.Icon(ft.Icons.ANALYTICS_OUTLINED, color=ft.Colors.WHITE, size=16),
+                    ft.Text("Evaluation / Status", weight=ft.FontWeight.BOLD, color=ft.Colors.WHITE),
                 ], spacing=6),
                 ft.IconButton(
                     icon=ft.Icons.CONTENT_COPY,
@@ -4651,8 +4213,7 @@ def main(page: ft.Page):
         # Responsive: stack vertically on narrow screens
         is_narrow = False
         try:
-            current_width = getattr(page, "window_width", None) or getattr(
-                page, "width", None) or 0
+            current_width = getattr(page, "window_width", None) or getattr(page, "width", None) or 0
             is_narrow = current_width < 900
         except Exception as ex:
             _log_ui(f"_build_main_content: window width read failed: {ex}")
@@ -4661,15 +4222,13 @@ def main(page: ft.Page):
         if is_narrow:
             code_eval_split = ft.Column([
                 ft.Container(left_panel, expand=True),
-                ft.Divider(color=ft.Colors.with_opacity(
-                    0.3, ft.Colors.WHITE), height=1),
+                ft.Divider(color=ft.Colors.with_opacity(0.3, ft.Colors.WHITE), height=1),
                 ft.Container(right_panel, expand=True),
             ], spacing=12, expand=True)
         else:
             code_eval_split = ft.Row([
                 ft.Container(left_panel, expand=4),
-                ft.VerticalDivider(color=ft.Colors.with_opacity(
-                    0.4, ft.Colors.WHITE), width=2),
+                ft.VerticalDivider(color=ft.Colors.with_opacity(0.4, ft.Colors.WHITE), width=2),
                 ft.Container(right_panel, expand=6),
             ], spacing=12, vertical_alignment=ft.CrossAxisAlignment.STRETCH, expand=True)
 
@@ -4691,8 +4250,7 @@ def main(page: ft.Page):
             padding=15,
             alignment=ft.Alignment(-1, -1),
             border_radius=5,
-            shadow=ft.BoxShadow(
-                blur_radius=5, color=ft.Colors.with_opacity(0.2, ft.Colors.BLACK)),
+            shadow=ft.BoxShadow(blur_radius=5, color=ft.Colors.with_opacity(0.2, ft.Colors.BLACK)),
             margin=ft.Margin.only(left=6)
         )
 
@@ -4726,9 +4284,9 @@ def main(page: ft.Page):
             )
 
             edit_left_column = ft.Column([
-                builder_with_examples_launcher,
-                code_view_container
-            ], expand=True, spacing=0)
+                    builder_with_examples_launcher,
+                    code_view_container
+                ], expand=True, spacing=0)
 
             stack_controls: list[ft.Control] = [
                 edit_left_column,
@@ -4754,8 +4312,7 @@ def main(page: ft.Page):
             border_radius=8,
             expand=True,
         )
-        page.run_seq_progress_text = ft.Text(
-            "", color=ft.Colors.WHITE_70, size=11)
+        page.run_seq_progress_text = ft.Text("", color=ft.Colors.WHITE_70, size=11)
         page.run_seq_progress_panel = ft.Container(
             content=ft.Row(
                 [page.run_seq_progress_bar, page.run_seq_progress_text],
@@ -4825,8 +4382,7 @@ def main(page: ft.Page):
                     ft.Stack(
                         controls=[
                             page.run_seq_play_glow,
-                            ft.Container(
-                                content=page.run_seq_play_button, alignment=ft.Alignment(0, 0)),
+                            ft.Container(content=page.run_seq_play_button, alignment=ft.Alignment(0, 0)),
                         ],
                         width=38,
                         height=38,
@@ -4868,6 +4424,7 @@ def main(page: ft.Page):
         _sync_sequence_overlay_ui()
         return run_panel
 
+
     # === 15) User Action Orchestration (Check, Run, Clear) ===
     # Async handlers that bridge UI actions to validation/evaluation/rendering.
 
@@ -4904,17 +4461,13 @@ def main(page: ft.Page):
 
         onecompiler_result = await check_syntax_action_onecompiler_trace(expression_lines)
 
-        status_text, details_text, color = _format_onecompiler_for_display(
-            onecompiler_result)
-        final_text = status_text + \
-            ("\n\n" + details_text if details_text else "")
+        status_text, details_text, color = _format_onecompiler_for_display(onecompiler_result)
+        final_text = status_text + ("\n\n" + details_text if details_text else "")
 
-        _set_eval_display(final_text, level=(
-            "success" if onecompiler_result.get("isValid") else "error"))
+        _set_eval_display(final_text, level=("success" if onecompiler_result.get("isValid") else "error"))
 
         if not onecompiler_result.get("isValid") and onecompiler_result.get("errorLineIndex") is not None:
-            highlighted_error_line_ref.current = onecompiler_result.get(
-                "errorLineIndex")
+            highlighted_error_line_ref.current = onecompiler_result.get("errorLineIndex")
         render_expression_lines_ui()
 
         if hasattr(page, 'eval_loading_row') and page.eval_loading_row:
@@ -4925,6 +4478,7 @@ def main(page: ft.Page):
             page.check_syntax_button.update()
 
         return final_text, onecompiler_result
+
 
     async def _run_evaluation_and_update_ui() -> str:
         """Run evaluation, update Evaluation/Status UI, and return final text.
@@ -4962,17 +4516,13 @@ def main(page: ft.Page):
 
         onecompiler_result = await check_syntax_action_onecompiler(code_to_check)
 
-        status_text, details_text, color = _format_onecompiler_for_display(
-            onecompiler_result)
-        final_text = status_text + \
-            ("\n\n" + details_text if details_text else "")
+        status_text, details_text, color = _format_onecompiler_for_display(onecompiler_result)
+        final_text = status_text + ("\n\n" + details_text if details_text else "")
 
-        _set_eval_display(final_text, level=(
-            "success" if onecompiler_result.get("isValid") else "error"))
+        _set_eval_display(final_text, level=("success" if onecompiler_result.get("isValid") else "error"))
 
         if not onecompiler_result.get("isValid") and onecompiler_result.get("errorLineIndex") is not None:
-            highlighted_error_line_ref.current = onecompiler_result.get(
-                "errorLineIndex")
+            highlighted_error_line_ref.current = onecompiler_result.get("errorLineIndex")
         render_expression_lines_ui()
 
         if hasattr(page, 'eval_loading_row') and page.eval_loading_row:
@@ -4984,23 +4534,25 @@ def main(page: ft.Page):
 
         return final_text
 
+
     def clear_all_expressions(e=None):
         nonlocal expression_lines
-        expression_lines = [[]]  # Reset to a single empty line
-        highlighted_error_line_ref.current = None  # Clear error highlight
+        expression_lines = [[]] # Reset to a single empty line
+        highlighted_error_line_ref.current = None # Clear error highlight
         last_interacted_line_ref.current = None
-        if hasattr(page, 'eval_result_text') and page.eval_result_text:  # Also hide eval text on clear
+        if hasattr(page, 'eval_result_text') and page.eval_result_text: # Also hide eval text on clear
             page.eval_result_text.visible = False
             if hasattr(page, 'eval_result_scroll_ctrl') and page.eval_result_scroll_ctrl:
-                page.eval_result_scroll_ctrl.visible = False
+                 page.eval_result_scroll_ctrl.visible = False
         render_expression_lines_ui()
-        update_code_view()  # update_code_view also clears eval_result_text (value, not visibility)
+        update_code_view() # update_code_view also clears eval_result_text (value, not visibility)
         page.update()  # Refresh the editor after clear
 
     # generate_racket_code_for_line and generate_racket_code are imported from core
 
     async def handle_check_syntax(e=None):
         await _run_evaluation_and_update_ui()
+
 
     async def _handle_run_clicked(e=None):
         if page_mode.get('mode') == 'run' and animation_controls.get("steps"):
@@ -5020,10 +4572,8 @@ def main(page: ft.Page):
         )
         steps = animation.get("steps") or []
         bundles = bundle_animation_steps(steps)
-        legacy_steps = bundles_to_legacy_steps(
-            bundles, wrapper_prefix=_RUN_WRAPPER_PREFIX)
-        result_text = _beautify_stdout(
-            trace_result.get("simulatedEvaluation") or "")
+        legacy_steps = bundles_to_legacy_steps(bundles, wrapper_prefix=_RUN_WRAPPER_PREFIX)
+        result_text = _beautify_stdout(trace_result.get("simulatedEvaluation") or "")
 
         # Edge case: valid run with no mapped legacy steps (e.g., evaluating a list expression)
         # should still animate through the display path when the final result is list-like.
@@ -5054,8 +4604,7 @@ def main(page: ft.Page):
     def _on_toggle_beginner_mode(e: ft.ControlEvent):
         try:
             # User interaction already changed the switch UI value.
-            _apply_beginner_mode_state(
-                bool(e.control.value), sync_switch=False)
+            _apply_beginner_mode_state(bool(e.control.value), sync_switch=False)
         except Exception as ex:
             _log_ui(f"_on_toggle_beginner_mode failed: {ex}")
         # Refresh UI to update hints/validation feedback without rebuilding the page.
@@ -5148,8 +4697,7 @@ def main(page: ft.Page):
                     [
                         ft.Row(
                             [
-                                *([zoom_cycle_button]
-                                  if zoom_cycle_button is not None else []),
+                                *([zoom_cycle_button] if zoom_cycle_button is not None else []),
                                 (beginner_mode_switch := ft.Switch(
                                     value=beginner_mode_state['enabled'],
                                     on_change=_on_toggle_beginner_mode,
@@ -5166,17 +4714,14 @@ def main(page: ft.Page):
                             spacing=2,
                             vertical_alignment="center",
                         ),
-                        ft.TextButton("Edit", style=ft.ButtonStyle(
-                            color=ft.Colors.WHITE), on_click=lambda e: set_mode('edit')),
+                        ft.TextButton("Edit", style=ft.ButtonStyle(color=ft.Colors.WHITE), on_click=lambda e: set_mode('edit')),
                         ft.Button(
                             content=ft.Row([
-                                ft.Icon(ft.Icons.PLAY_ARROW,
-                                        color=ft.Colors.WHITE),
+                                ft.Icon(ft.Icons.PLAY_ARROW, color=ft.Colors.WHITE),
                                 ft.Text("Run", color=ft.Colors.WHITE),
                             ], spacing=2),
                             bgcolor=ft.Colors.GREEN,
-                            style=ft.ButtonStyle(
-                                padding=ft.Padding(10, 0, 10, 0)),
+                            style=ft.ButtonStyle(padding=ft.Padding(10, 0, 10, 0)),
                             on_click=_handle_run_clicked
                         ),
                     ],
@@ -5205,8 +4750,7 @@ def main(page: ft.Page):
 
     # Rebuild layout on resize to apply responsive split
     def _cancel_sequence_background_work(*, context: str) -> None:
-        animation_controls["resize_epoch"] = int(
-            animation_controls.get("resize_epoch", 0) or 0) + 1
+        animation_controls["resize_epoch"] = int(animation_controls.get("resize_epoch", 0) or 0) + 1
         _invalidate_sequence_render()
         animation_controls["playing"] = False
         animation_controls["paused"] = False
@@ -5223,8 +4767,7 @@ def main(page: ft.Page):
         try:
             # Avoid rebuilding run-mode layout on resize; just rerender the current step.
             if page_mode.get('mode') == 'run':
-                animation_controls["resize_epoch"] = int(
-                    animation_controls.get("resize_epoch", 0) or 0) + 1
+                animation_controls["resize_epoch"] = int(animation_controls.get("resize_epoch", 0) or 0) + 1
                 _invalidate_sequence_render()
                 epoch = int(animation_controls["resize_epoch"])
 
@@ -5260,8 +4803,7 @@ def main(page: ft.Page):
     def _on_window_event(e=None):
         try:
             raw_type = getattr(e, "type", None)
-            event_type = str(
-                getattr(raw_type, "value", raw_type) or "").strip().lower()
+            event_type = str(getattr(raw_type, "value", raw_type) or "").strip().lower()
             if event_type == "close":
                 _cancel_sequence_background_work(context="window_close")
         except Exception as ex:

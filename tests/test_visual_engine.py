@@ -138,7 +138,10 @@ def _collect_text_values(control):
 
 
 def test_map_even_uses_unified_map_path_without_true_false_buckets(monkeypatch):
-    monkeypatch.setattr(visual_engine.time, "sleep", lambda _seconds: None)
+    async def _fast_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(visual_engine.asyncio, "sleep", _fast_sleep)
     page = DummyPage()
     page_mode = {"mode": "run"}
     animation_controls = {
@@ -169,7 +172,10 @@ def test_map_even_uses_unified_map_path_without_true_false_buckets(monkeypatch):
 
 
 def test_map_step_shows_value_expression_in_top_label_not_box(monkeypatch):
-    monkeypatch.setattr(visual_engine.time, "sleep", lambda _seconds: None)
+    async def _fast_sleep(_seconds):
+        return None
+
+    monkeypatch.setattr(visual_engine.asyncio, "sleep", _fast_sleep)
     page = DummyPage()
     page_mode = {"mode": "run"}
     animation_controls = {

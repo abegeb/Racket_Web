@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<doc name="ListsAndDisplay" version="1.0"/>
+<doc name="Lists & Display" version="1.0"/>
 
 <example name="first-item">
 (first (list 9 8 7))

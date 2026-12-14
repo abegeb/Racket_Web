@@ -72,7 +72,7 @@ Base URL source for this repository:
 	- Root URL pages -> `/`
 	- Project-path pages -> `/<project-path>/`
 - GitHub Actions (`.github/workflows/pages.yml`) is available as an alternative Pages pipeline.
-	- Current workflow trigger: push to `saviour` and manual `workflow_dispatch`.
+	- Current workflow trigger: push to `main` and manual `workflow_dispatch`.
 	- Build step sets `BASE_URL=/${{ github.event.repository.name }}/` and runs `uv run build-web -- --output docs --base-url "${BASE_URL}"`.
 - Local runs can pass explicit base URL when required.
 

@@ -1,7 +1,7 @@
 # Testing: Getting Started
 
 Title: Testing: Getting Started
-Version: 2.6.5
+Version: 2.6.6
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
 Last updated: 2026-04-05
@@ -170,6 +170,7 @@ uv run run-tests --lane live
 Notes:
 - E2E uses a test-only HTTP hook enabled by `E2E_TEST_MODE=1`.
 - Tests set `E2E_HTTP_PORT` and can set `E2E_STUB_ONECOMPILER=1` for PR-safety.
+- PR-safe E2E examples-import tests use test-owned fixtures via `RACKETLIST_EXAMPLES_DIR` (not mutable `src/examples/*.xml`).
 
 ## Release sweep
 
@@ -228,6 +229,7 @@ Rules:
 - Referencing tests from BA docs should use `TEST-...` + optionally include the pytest node id.
 
 Changelog:
+- 2.6.6 (2026-04-06): Document test-owned examples fixture routing for PR-safe E2E imports (`RACKETLIST_EXAMPLES_DIR`).
 - 2.6.5 (2026-04-05): Add animation/trace branch-coverage gate command (`--coverage-gate-animation-trace`) and threshold override option (`--coverage-branch-threshold`).
 - 2.6.4 (2026-04-05): Clarify minimal live OneCompiler policy (small smoke-only subset) and reinforce non-live unit/integration as the primary correctness layer.
 - 2.6.3 (2026-04-05): Add `uv run pr-pre-push` as the recommended single-command local PR-safe pre-push gate.

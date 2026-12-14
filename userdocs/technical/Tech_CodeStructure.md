@@ -1,10 +1,10 @@
 # Tech Code Structure
 
 Title: Tech Code Structure
-Version: 2.8.0
+Version: 2.8.2
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
-Last updated: 2026-04-05
+Last updated: 2026-04-06
 Summary:
 Repo layout and key modules, with responsibilities and extension guidance.
 
@@ -17,6 +17,8 @@ Repo layout and key modules, with responsibilities and extension guidance.
 - `src/racket_list/config.py` - centralized runtime configuration (e.g., OneCompiler settings)
 - `src/racket_list/custom_inputs.py` - normalization/validation helpers for custom number/string/variable pills
 - `src/racket_list/examples_loader.py` - examples catalog parsing, code-text-to-pills mapping, and catalog validation helpers
+- `src/racket_list/bracket_overlay.py` - code-view-driven bracket pair/span extraction and overlay color conflict resolution for expression-line top bars
+- `src/racket_list/visual_engine.py` - run animation renderer with cooperative async execution (`run_visual_simulation_async`) and sync compatibility wrapper (`run_visual_simulation`)
 - `src/examples/` - teacher-authored examples files (`*.xml`) used by the in-app loader and CI/build validation
 - `src/examples/README.md` - examples authoring/editing guide (doc/example tag constraints, validation workflow, and release checks)
 - `docs/` - web build output
@@ -32,6 +34,7 @@ Repo layout and key modules, with responsibilities and extension guidance.
 - State: `expression_lines`, refs for highlights, `page_mode`
 - UI builders: `build_palette()`, `build_main_content()`, appbar
 - Rendering: `render_expression_lines_ui()`
+- Bracket overlays: `render_expression_lines_ui()` consumes `compute_line_bracket_bars(...)` from `racket_list.bracket_overlay` to render non-interactive top-line overlays aligned to generated code parentheses
 - UI refresh helper: `_refresh_builder_ui()` (preferred way to refresh builder + code view)
 - Actions: add/remove lines/pills, drag/drop handlers
 - Test-only E2E hook: deterministic HTTP actions (`/e2e/state`, `/e2e/apply`) with action-dispatch handlers
@@ -69,6 +72,8 @@ Related docs:
 - [Document Registry](../Document_Registry.md)
 
 Changelog:
+- 2.8.2 (2026-04-06): Add `visual_engine.py` async renderer ownership notes and sync-wrapper compatibility contract.
+- 2.8.1 (2026-04-06): Add `bracket_overlay.py` module ownership and document expression-line overlay integration path in `main.py` rendering highlights.
 - 2.8.0 (2026-04-05): Add run-sequence controller ownership notes in `main.py` highlights and expand `run_mode.py` responsibility mapping for playback policy and animation preparation helpers.
 - 2.7.2 (2026-04-05): Add `src/examples/README.md` to module/folder responsibilities for examples authoring/editing and validation workflow guidance.
 - 2.7.1 (2026-04-05): Add examples catalog module/folder responsibilities (`examples_loader.py`, `src/examples/*.xml`) and note code-text-to-pills validation flow.

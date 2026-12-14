@@ -4,6 +4,7 @@ import json
 import os
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -26,6 +27,7 @@ def e2e_server():
         env={
             "E2E_TEST_MODE": "1",
             "E2E_STUB_ONECOMPILER": "1",
+            "RACKETLIST_EXAMPLES_DIR": str(Path(__file__).resolve().parent / "fixtures" / "examples"),
         },
         timeout_sec=60.0,
     )
@@ -88,3 +90,54 @@ def _e2e_fail_fast_guard(request):
     if os.environ.get("E2E_TEST_MODE") not in (None, "1"):
         # If user explicitly disabled it in env, don't silently skip.
         raise RuntimeError("E2E tests require E2E_TEST_MODE=1")
+
+
+@pytest.fixture(autouse=True)
+def _e2e_reset_mode_defaults(request):
+    """Keep session-scoped E2E server tests isolated by resetting mode defaults.
+
+    Some contract tests toggle beginner/run modes and rely on a shared e2e_server
+    fixture. Reset these flags to a known baseline around each e2e-marked test.
+    """
+
+    if request.node.get_closest_marker("e2e") is None:
+        yield
+        return
+
+    # Resolve e2e_server lazily so non-E2E lanes don't start the web server.
+    e2e_server = request.getfixturevalue("e2e_server")
+
+    base = (e2e_server.e2e_hook_url or "").rstrip("/")
+
+    def _post(payload: dict) -> None:
+        req = urllib.request.Request(
+            f"{base}/e2e/apply",
+            data=json.dumps(payload).encode("utf-8"),
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10.0):
+                pass
+        except urllib.error.HTTPError as ex:
+            body = ""
+            try:
+                body = ex.read().decode("utf-8")
+            except Exception:
+                body = ""
+            # Backward compatibility / startup timing: some app builds may not expose
+            # set_mode yet (or may surface closure timing errors) when the reset hook runs.
+            if payload.get("action") == "set_mode" and ex.code == 400:
+                return
+            raise RuntimeError(f"E2E mode reset failed for payload={payload!r}: HTTP {ex.code} {body}") from ex
+
+    # Pre-test baseline.
+    _post({"action": "set_beginner_mode", "enabled": False})
+    _post({"action": "set_mode", "mode": "edit"})
+
+    try:
+        yield
+    finally:
+        # Post-test cleanup.
+        _post({"action": "set_beginner_mode", "enabled": False})
+        _post({"action": "set_mode", "mode": "edit"})

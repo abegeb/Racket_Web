@@ -1,7 +1,7 @@
 # Tech Troubleshooting
 
 Title: Tech Troubleshooting
-Version: 2.7.1
+Version: 2.7.2
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
 Last updated: 2026-04-05
@@ -18,6 +18,14 @@ Engineering-focused troubleshooting for runtime and build issues.
 	- Symptom: `RuntimeWarning: The executor did not finishing joining its threads within 300 seconds.`
 	- Cause: long-running/cancelled run-mode render threads still alive during session/window close.
 	- Fix: invalidate and cancel run-mode background tasks on mode switch and on page/window close events (`page.on_disconnect`, `page.on_close`, and `page.window.on_event` close path).
+- Builder rejects callable after nested map under filter:
+	- Symptom: after building `(filter even? map)`, appending a defined function variable is silently rejected.
+	- Cause: program-level function-reference validation mismatch in nested map callable slots.
+	- Fix: ensure callable variable is defined by a prior function-define line and validate against latest rules path (`validate_program()` nested map callable checks).
+- Bracket overlays appear misaligned with expression starts/stops:
+	- Symptom: top bars appear to start/end at wrong pills or flow inside line content.
+	- Cause: stale/non-updated build or non-code-view-driven overlay assumptions.
+	- Fix: verify the code-view-driven overlay implementation is deployed; rebuild, hard-refresh, and confirm overlays render as a separate top layer above line content.
 
 ## Build issues
 - Missing tooling: run `uv sync`
@@ -48,6 +56,7 @@ Related docs:
 - [Document Registry](../Document_Registry.md)
 
 Changelog:
+- 2.7.2 (2026-04-06): Add diagnostics for nested filter-map callable rejection and code-view-driven bracket overlay alignment/layering issues.
 - 2.7.1 (2026-04-05): Align troubleshooting Python floor with pyproject (`>=3.10`).
 - 2.5.2 (2026-04-04): Add Flet clipboard API migration guidance (`Clipboard().set`) and executor-thread shutdown warning mitigation for run-mode cancellation hooks.
 - 2.4.1 (2026-03-18): Split web `Failed to fetch` guidance by active route (localhost direct API vs non-local proxy) and align metadata.

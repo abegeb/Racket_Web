@@ -1,7 +1,7 @@
 # Document Registry
 
 Title: Document Registry
-Version: 2.9.21
+Version: 2.9.25
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models).
 Last updated: 2026-04-06
@@ -25,24 +25,29 @@ Single source of truth for all documentation artifacts, their current versions, 
 | userdocs/business/BA_UserManual.md | BA User Manual | 2.10.3 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Student-facing supported functions, combinations, pipelines, nesting, constraints, platform zoom usage, beginner-mode range guidance, and run-control behavior expectations |
 | userdocs/business/BA_Roadmap.md | BA Roadmap | 2.9.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Milestones & dependencies |
 | userdocs/business/BA_Glossary.md | BA Glossary | 2.9.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Terms and definitions |
-| userdocs/technical/Tech_Architecture.md | Tech Architecture | 2.8.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | System overview, UI flows, run-sequence state/cancellation contracts, runtime branding/version surfaces, and runtime-scoped zoom behavior |
+| userdocs/technical/Tech_Architecture.md | Tech Architecture | 2.8.2 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | System overview, UI flows, run-sequence state/cancellation contracts, runtime branding/version surfaces, runtime-scoped zoom behavior, code-view-driven bracket overlay architecture, and cooperative async run rendering notes |
 | userdocs/technical/Tech_BuildRun.md | Tech Build & Run (UV) | 2.7.5 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | How to run/build (UV-only), Pages trigger alignment, and platform zoom behavior notes |
-| userdocs/technical/Tech_CodeStructure.md | Tech Code Structure | 2.8.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Modules and responsibilities including run-controller orchestration ownership |
+| userdocs/technical/Tech_CodeStructure.md | Tech Code Structure | 2.8.2 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Modules and responsibilities including run-controller orchestration ownership, bracket-overlay module integration, and async renderer ownership |
 | userdocs/technical/Tech_DesignDecisions.md | Tech Design Decisions | 2.7.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | ADRs and trade-offs |
-| userdocs/technical/Tech_Troubleshooting.md | Tech Troubleshooting | 2.7.1 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | UV/Flet issues & fixes |
+| userdocs/technical/Tech_Troubleshooting.md | Tech Troubleshooting | 2.7.2 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | UV/Flet issues & fixes, plus nested filter-map callable and bracket-overlay troubleshooting |
 | userdocs/technical/Tech_ContributionGuide.md | Tech Contribution Guide | 2.7.1 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Branching, PR checklist, and naming conventions |
-| userdocs/testing/GETTING_STARTED.md | Testing: Getting Started | 2.6.5 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | How to run tests locally (UV) |
+| userdocs/testing/GETTING_STARTED.md | Testing: Getting Started | 2.6.6 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | How to run tests locally (UV) |
 | userdocs/testing/TEST_PLAN.md | Test Plan | 2.6.2 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Execution strategy for tests & E2E lanes |
-| userdocs/technical/Tech_TestPlan.md | Tech Test Plan | 2.8.5 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Test strategy, run-controller contract coverage, smoke checks, and beginner-mode range/predicate contract coverage |
+| userdocs/technical/Tech_TestPlan.md | Tech Test Plan | 2.8.7 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Test strategy, run-controller contract coverage, CI gate workflows, smoke checks, beginner/filter-map/bracket-overlay contract coverage, and test-owned examples fixture policy |
 | userdocs/technical/Tech_API.md | Tech API: OneCompiler Integration | 2.7.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Exec API request/response and UI mapping |
 | userdocs/technical/Tech_Milestones.md | Tech Milestones | 2.7.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Build-chapter milestone notes |
 | userdocs/technical/Tech_Messages.md | Tech Messages (UI Copy Reference) | 2.7.0 | Suharda Silva & Gebrekidan Berhe (co-author GitHub Copilot - a mix of GPT, Claude, and Gemini models). | Central lookup for user-facing UI copy + sentinels |
-| userdocs/reference/racket_list_reference/README.md | Racket List Reference Bundle | 1.1.0 | Suharda Silva & Gebrekidan Berhe (analysis prepared with GitHub Copilot). | Local bundle of official Racket docs snapshots and compatibility analysis |
-| userdocs/reference/racket_list_reference/Racket_List_Compatibility_Report.md | Racket List Compatibility Report | 1.1.0 | Suharda Silva & Gebrekidan Berhe (analysis prepared with GitHub Copilot). | Differences between student pill model and official Racket behavior |
+| userdocs/reference/racket_list_reference/README.md | Racket List Reference Bundle | 1.2.0 | Suharda Silva & Gebrekidan Berhe (analysis prepared with GitHub Copilot). | Local bundle of official Racket docs snapshots and compatibility analysis |
+| userdocs/reference/racket_list_reference/Racket_List_Compatibility_Report.md | Racket List Compatibility Report | 1.2.0 | Suharda Silva & Gebrekidan Berhe (analysis prepared with GitHub Copilot). | Differences between student pill model and official Racket behavior with full pill-surface source mapping |
 | userdocs/reference/racket_list_reference/sources/racket-reference-index-v9.1.md | Racket Reference Index Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for version/index provenance |
 | userdocs/reference/racket_list_reference/sources/racket-pairs-and-lists-v9.1.md | Racket Pairs and Lists Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for list API reference and examples |
 | userdocs/reference/racket_list_reference/sources/racket-booleans-v9.1.md | Racket Booleans Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for boolean/truthiness semantics |
 | userdocs/reference/racket_list_reference/sources/racket-conditionals-if-and-or-v9.1.md | Racket Conditionals Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for if/and/or syntax semantics |
+| userdocs/reference/racket_list_reference/sources/racket-number-types-v9.1.md | Racket Number Types Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for numeric predicate semantics (including parity/sign/type checks) |
+| userdocs/reference/racket_list_reference/sources/racket-generic-numbers-v9.1.md | Racket Generic Numbers Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for arithmetic and numeric comparison semantics |
+| userdocs/reference/racket_list_reference/sources/racket-strings-v9.1.md | Racket Strings Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for string datatype and `string?` predicate semantics |
+| userdocs/reference/racket_list_reference/sources/racket-define-v9.1.md | Racket Define Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for `define` syntactic forms |
+| userdocs/reference/racket_list_reference/sources/racket-writing-v9.1.md | Racket Writing Snapshot | 9.1-snapshot | Racket authors (snapshot captured by project via MCP). | Offline source snapshot for `display` and output-writing semantics |
 
 ## Change Management
 - Use SemVer in each document header.
@@ -50,6 +55,14 @@ Single source of truth for all documentation artifacts, their current versions, 
 - Promote stable docs to 1.0.0 after review/approval.
 
 ### Changelog
+
+- 2.9.25 (2026-04-06): Sync release to project v3.5.0 and register docs sweep for cooperative async run-animation rendering plus test-owned examples fixture policy across Architecture/CodeStructure/TestPlan/Testing guides.
+
+- 2.9.24 (2026-04-06): Sync project release references to v3.4.9 across manifest/runtime metadata and root README release notes.
+
+- 2.9.23 (2026-04-06): Register technical quality-hardening docs update: Tech Test Plan 2.8.6 (CI workflows + risk-area coverage), Tech Code Structure 2.8.1 (bracket-overlay module ownership), Tech Architecture 2.8.1 (code-view overlay + nested map callable validation), and Tech Troubleshooting 2.7.2 (new diagnostics paths).
+
+- 2.9.22 (2026-04-06): Expand Racket reference coverage to complete current pill-surface grounding by adding number-types, generic-numbers, strings, define, and writing snapshots; bump reference bundle/report to 1.2.0 and register new source entries.
 
 - 2.9.21 (2026-04-06): Register release/documentation sync for project v3.4.5 and align BA Requirements/UserStories/UserManual plus Tech Test Plan with beginner-mode range constraints (negative/zero-step rejection + end normalization) and split predicate pill contract coverage.
 

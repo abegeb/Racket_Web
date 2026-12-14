@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<doc name="Tests" version="1.0"/>
+
+<example name="map even?" v="1.0">
+(map even? (range 0 20 3))
+</example>
+
+<example name="cons-front" v="1.0">
+(cons 1 (list 2 3 4))
+</example>
+
+<example name="foldr-sum" v="1.0">
+(foldr + 0 (list 1 2 3 4))
+</example>

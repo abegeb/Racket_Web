@@ -1,12 +1,12 @@
 # Racket List Compatibility Report
 
 Title: Racket List Compatibility Report
-Version: 1.1.0
+Version: 1.2.0
 Status: Baseline
 Owner: Suharda Silva & Gebrekidan Berhe (analysis prepared with GitHub Copilot)
-Last updated: 2026-04-04
+Last updated: 2026-04-06
 Summary:
-Comparison of current RacketList student-facing pills and grammar against official Racket list/boolean/conditional documentation and examples.
+Comparison of current RacketList student-facing pills and grammar against official Racket documentation and examples.
 
 ## Source basis
 - Official docs snapshot version: 9.1
@@ -15,6 +15,11 @@ Comparison of current RacketList student-facing pills and grammar against offici
   - Pairs and Lists (list functions, map/filter/fold/sort/take/range/cons/first/rest/empty?)
   - Booleans (#t/#f, not, truthiness)
   - Conditionals (if/and/or syntax forms and short-circuit semantics)
+  - Number Types (`number?`, `integer?`, `positive?`, `negative?`, `even?`, `odd?`)
+  - Generic Numerics (arithmetic and numeric comparisons)
+  - Strings (`string?` and string datatype semantics)
+  - Definitions (`define` forms)
+  - Writing (`display` behavior)
 
 ## Current student tool surface (from pills)
 Supported core pills and forms:
@@ -30,10 +35,22 @@ Supported core pills and forms:
 - filter
 - map
 - foldl/foldr (dropdown)
-- predicates: even?/odd?, empty?
+- predicates: number?/integer?/positive?/negative?/string?, even?/odd?, empty?
 - logic: and/or/not (as logic pill dropdown)
 - operators: + - * / mod and comparators = < > <= >=
 - literals: number, string, #t, #f, '()
+
+## Pill-to-source coverage map
+The local snapshot set covers all currently buildable expression-builder constructs.
+
+- `list`, `range`, `take`, `sort`, `cons`, `first`, `rest`, `filter`, `map`, `foldl`, `foldr`, `empty?`, `'()`: `sources/racket-pairs-and-lists-v9.1.md`
+- `#t`, `#f`, `not`: `sources/racket-booleans-v9.1.md`
+- `and`, `or`: `sources/racket-conditionals-if-and-or-v9.1.md`
+- `number?`, `integer?`, `positive?`, `negative?`, `even?`, `odd?`: `sources/racket-number-types-v9.1.md`
+- `+`, `-`, `*`, `/`, `mod`, `=`, `<`, `>`, `<=`, `>=`: `sources/racket-generic-numbers-v9.1.md`
+- `string?`: `sources/racket-strings-v9.1.md`
+- `define`: `sources/racket-define-v9.1.md`
+- `display`: `sources/racket-writing-v9.1.md`
 
 ## Compatibility summary
 Alignment with official behavior:

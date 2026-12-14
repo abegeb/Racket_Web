@@ -70,23 +70,29 @@ def test_e2e_apply_invalid_path_returns_not_found(e2e_server):
 
 
 def test_e2e_set_beginner_mode_response_contract_and_state_read(e2e_server):
-    status, body = _post_raw(e2e_server, "/e2e/apply", {"action": "set_beginner_mode", "enabled": True})
+    try:
+        status, body = _post_raw(e2e_server, "/e2e/apply", {"action": "set_beginner_mode", "enabled": True})
 
-    assert status == 200
-    assert body.get("ok") is True
-    assert body.get("enabled") is True
+        assert status == 200
+        assert body.get("ok") is True
+        assert body.get("enabled") is True
 
-    st = _get_state(e2e_server)
-    assert st.get("ok") is True
-    assert "lines" in st
+        st = _get_state(e2e_server)
+        assert st.get("ok") is True
+        assert "lines" in st
+    finally:
+        _post_raw(e2e_server, "/e2e/apply", {"action": "set_beginner_mode", "enabled": False})
 
 
 def test_e2e_legacy_set_teaching_mode_action_still_supported(e2e_server):
-    status, body = _post_raw(e2e_server, "/e2e/apply", {"action": "set_teaching_mode", "enabled": True})
+    try:
+        status, body = _post_raw(e2e_server, "/e2e/apply", {"action": "set_teaching_mode", "enabled": True})
 
-    assert status == 200
-    assert body.get("ok") is True
-    assert body.get("enabled") is True
+        assert status == 200
+        assert body.get("ok") is True
+        assert body.get("enabled") is True
+    finally:
+        _post_raw(e2e_server, "/e2e/apply", {"action": "set_beginner_mode", "enabled": False})
 
 
 def test_e2e_append_pill_missing_id_returns_error(e2e_server):
@@ -114,17 +120,17 @@ def test_e2e_import_example_action_contract(e2e_server):
         "/e2e/apply",
         {
             "action": "import_example",
-            "key": "Basics/addition",
+            "key": "Tests/map even?",
         },
     )
 
     assert status == 200
     assert body.get("ok") is True
-    assert body.get("group_name") == "Basics"
-    assert body.get("example_name") == "addition"
+    assert body.get("group_name") == "Tests"
+    assert body.get("example_name") == "map even?"
     assert int(body.get("line_count") or 0) >= 1
 
     state = _get_state(e2e_server)
     assert state.get("ok") is True
     labels_line_0 = [p.get("label") for p in (state.get("lines") or [[]])[0]]
-    assert labels_line_0[:3] == ["filter", "odd?", "range"]
+    assert labels_line_0[:3] == ["map", "even?", "range"]

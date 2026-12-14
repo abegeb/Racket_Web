@@ -1,114 +1,93 @@
-# RacketList app
+# RacketList — Visual List Processing
 
-Current release: 3.4.5
+A visual learning tool for building Racket expressions and exploring how list operations execute. A collaborative student project at Philipps-Universität Marburg.
 
-RacketList is a Flet-based expression-builder app for learning list-oriented
-Racket operations with optional run-trace visualization.
+**Python · Flet · Racket · Pyodide · GitHub Pages**
 
-For full project docs, start at `userdocs/README.md`.
+## Features
 
-## Release notes
+- **Visual expression builder:** compose operations with draggable, category-coloured blocks and inspect generated Racket code.
+- **Guided learning:** grammar-aware validation, beginner constraints, and editable XML example collections.
+- **Execution visualization:** explore supported list-operation traces through playback controls and animated feedback.
+- **Desktop and web:** a Python/Flet application with browser deployment through Pyodide.
 
-- 3.4.5: Beginner mode range handling refined for teaching constraints. Literal range inputs now reject negatives and step 0 in beginner mode, and builder insertion paths normalize end values to keep range output length within 7. Conditions palette now keeps a dedicated parity pill (`even?`/`odd?`) and a separate type/sign predicate pill.
-- 3.4.0: Examples Loader polish + stricter examples XML enforcement. Loader UI now uses grouped flat list navigation and immediate builder refresh on import. Examples authoring now strictly enforces doc-wrapper and paired example-tag rules.
-- 3.3.3: Web in-app zoom controls were cleanly removed to restore fluid browser-native scaling behavior on deployed web builds; native desktop in-app zoom remains available.
-- 3.3.2: Zoom behavior normalized across runtimes. Browser/Pyodide attempts
-  in-app zoom is available on native desktop runtime only; web builds use
-  browser-native zoom controls and do not expose in-app zoom.
+Builder flows include lists, ranges, `map`, `filter`, folds, sorting, and `cons`. This is a teaching application, not a complete Racket interpreter; see the [compatibility reference](userdocs/reference/racket_list_reference/Racket_List_Compatibility_Report.md).
 
-## README scope
+## Quick start
 
-This root README is a quick start only. Detailed references are intentionally
-centralized to avoid duplication drift.
+Use **Python 3.11** and [uv](https://docs.astral.sh/uv/).
 
-- Build/run details: `userdocs/technical/Tech_BuildRun.md`
-- Testing lanes and markers: `tests/README.md` and `userdocs/testing/GETTING_STARTED.md`
-- Examples authoring/editing: `src/examples/README.md`
-- Cloudflare Worker proxy setup: `scripts/cloudflare-worker/README.md`
-
-## Run
-
-Desktop:
-
-```cmd
+```bash
+git clone https://github.com/abegeb/Racket_Web.git
+cd Racket_Web
+uv sync --python 3.11
 uv run flet run
 ```
 
-Web:
+For a local web session:
 
-```cmd
+```bash
 uv run flet run --web
 ```
 
-## Test
+Evaluation uses the external OneCompiler service and needs network access. Deployed browser builds may also require a CORS proxy. See the [environment template](.env.example) and [proxy setup](scripts/cloudflare-worker/README.md). Local expression construction and validation are distinct from remote evaluation.
 
-Canonical command:
+## Architecture
 
-```cmd
-uv run run-tests
+```mermaid
+flowchart LR
+    Builder[Visual builder] --> Rules[Grammar validation]
+    Rules --> Code[Racket code generation]
+    Code --> Evaluation[OneCompiler evaluation]
+    Evaluation --> Trace[Trace adapter]
+    Trace --> Playback[Playback and animation]
 ```
 
-Examples catalog validation:
+| Area | Implementation |
+| --- | --- |
+| UI and application orchestration | [main.py](src/main.py) |
+| Expression generation and grammar | [core.py](src/racket_list/core.py), [rules.py](src/racket_list/rules.py) |
+| Trace interpretation | [run_trace_adapter.py](src/racket_list/run_trace_adapter.py) |
+| Playback and rendering | [run_mode.py](src/racket_list/run_mode.py), [visual_engine.py](src/racket_list/visual_engine.py) |
+| Teaching examples | [XML catalog](src/examples/README.md) |
 
-```cmd
+## Development
+
+```bash
+uv run check-syntax
 uv run validate-examples
+uv run run-tests --lane core
 ```
 
-Single-command local pre-push gate:
+The local pre-push gate also runs PR-safe headless end-to-end checks:
 
-```cmd
+```bash
 uv run pr-pre-push
 ```
 
-Named stable lanes:
+Live-network tests are separate and optional. See the [testing guide](tests/README.md) for lane details and browser prerequisites.
 
-```cmd
-uv run run-tests --lane core
-uv run run-tests --lane e2e
-uv run run-tests --lane live
+Build a static web distribution:
+
+```bash
+uv run build-web -- --output docs --base-url /Racket_Web/
 ```
 
-## Build
+The Pages workflow targets `main` and derives its base URL from the repository name.
 
-Web (GitHub Pages):
+## Authors and project background
 
-```cmd
-uv run build-web
-```
+Created by **Gebrekidan Assefa Berhe** and **Podduwage Susinidu Suharda Silva** as a university team project. This repository preserves Gebrekidan's web-development history, including animation, pause/play, and browser-rendering fixes. Its initial commit imported the shared application; commit counts do not represent sole authorship of the codebase.
 
-Note:
+The 3.5.0 baseline was integrated from the shared project's archived release copy. See [source provenance](PROVENANCE.md). Existing project documentation records AI-assisted development; contributor and licence credits are retained.
 
-- The local `build-web` wrapper in `src/racket_list/_scripts.py` sets default output to `docs`.
-- It does not force a default `--base-url`; pass one explicitly when needed.
-- GitLab CI derives `--base-url` from `CI_PAGES_URL` in `.gitlab-ci.yml`.
-  - Root-hosted Pages URL -> `/`
-  - Project-path Pages URL -> `/<project-path>/`
-- GitHub Actions Pages workflow is also available in `.github/workflows/pages.yml`.
-  - Current trigger is push to `saviour` plus manual `workflow_dispatch`.
-  - It builds with `uv run build-web -- --output docs --base-url "/${{ github.event.repository.name }}/"`.
+## Documentation
 
-For forks or alternate Pages paths:
+- [User manual](userdocs/business/BA_UserManual.md)
+- [Architecture](userdocs/technical/Tech_Architecture.md)
+- [Build and deployment](userdocs/technical/Tech_BuildRun.md)
+- [Complete documentation index](userdocs/README.md)
 
-```cmd
-uv run build-web -- --base-url "/your-repo-name/"
-```
+## Licence
 
-Platform builds:
-
-```cmd
-uv run flet build windows -v
-uv run flet build macos -v
-uv run flet build linux -v
-uv run flet build apk -v
-uv run flet build ipa -v
-```
-
-## Web OneCompiler note
-
-Desktop runs call OneCompiler directly. Web builds run in-browser, so CORS
-applies. If Evaluation/Status shows `Network Error: Failed to fetch`, configure
-a proxy and set:
-
-```env
-ONECOMPILER_WEB_PROXY_URL=https://<your-worker>.workers.dev
-```
+[MIT](LICENSE), with copyright credited to both project authors.
