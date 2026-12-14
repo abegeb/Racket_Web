@@ -4,6 +4,17 @@ A visual learning tool for building Racket expressions and exploring how list op
 
 **Python · Flet · Racket · Pyodide · GitHub Pages**
 
+[Try the web app](https://abegeb.github.io/Racket_Web/) · [Releases and downloads](https://github.com/abegeb/Racket_Web/releases)
+
+## Desktop downloads
+
+Open the latest release and look for the Windows or macOS ZIP assets (attached
+after successful platform builds). Source archives are not installers.
+Extract the complete Windows ZIP before running its executable; keep its
+supporting files together. On macOS, extract and open the application bundle
+inside the macos folder. These builds are unsigned and not Apple-notarized, so
+OS security prompts may appear. Use the web app for installation-free access.
+
 ## Features
 
 - **Visual expression builder:** compose operations with draggable, category-coloured blocks and inspect generated Racket code.

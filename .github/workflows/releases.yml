@@ -1,0 +1,75 @@
+name: Publish releases and desktop downloads
+
+on:
+  push:
+    tags: ['v3.5.0']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish verified releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v3.4.5 >/dev/null 2>&1; then
+            gh release create v3.4.5 --verify-tag --title 'RacketList 3.4.5 — historical web milestone' --notes-file releases/v3.4.5.md --latest=false
+          fi
+          if ! gh release view v3.5.0 >/dev/null 2>&1; then
+            gh release create v3.5.0 --verify-tag --title 'RacketList 3.5.0 — portfolio release' --notes-file releases/v3.5.0.md --latest
+          fi
+
+  desktop:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            asset: RacketList-v3.5.0-windows.zip
+          - os: macos-14
+            platform: macos
+            asset: RacketList-v3.5.0-macos.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3.5.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.4'
+          channel: stable
+          cache: true
+      - run: uv sync --locked
+      - run: uv run check-syntax
+      - run: uv run validate-examples
+      - run: uv run run-tests --lane core
+      - name: Build native application
+        run: uv run flet build ${{ matrix.platform }} --yes --verbose
+      - name: Archive Windows application directory
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/* -DestinationPath '${{ matrix.asset }}'
+      - name: Archive macOS application bundle
+        if: runner.os == 'macOS'
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos '${{ matrix.asset }}'
+      - name: Upload desktop download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload v3.5.0 '${{ matrix.asset }}' --clobber
