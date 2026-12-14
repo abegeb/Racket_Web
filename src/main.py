@@ -3989,7 +3989,10 @@ def main(page: ft.Page):
             icon=ft.Icons.ADD,
             on_click=add_expression_line,  # Connects to the new handler
             height=35,
-            style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10))
+            style=ft.ButtonStyle(
+                padding=ft.Padding.symmetric(horizontal=10),
+                mouse_cursor=ft.MouseCursor.CLICK,
+            )
         )
         add_line_button.key = "btn-add-line"
 
@@ -3998,7 +4001,10 @@ def main(page: ft.Page):
             icon=ft.Icons.DELETE_SWEEP_OUTLINED,
             on_click=clear_all_expressions,
             height=35,
-            style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10)),
+            style=ft.ButtonStyle(
+                padding=ft.Padding.symmetric(horizontal=10),
+                mouse_cursor=ft.MouseCursor.CLICK,
+            ),
             color=ft.Colors.WHITE,
             bgcolor=ft.Colors.RED_ACCENT_700
         )
@@ -4009,7 +4015,10 @@ def main(page: ft.Page):
             icon=ft.Icons.SPELLCHECK_ROUNDED,
             on_click=handle_check_syntax,  # Connect to the new handler
             height=35,
-            style=ft.ButtonStyle(padding=ft.Padding.symmetric(horizontal=10)),
+            style=ft.ButtonStyle(
+                padding=ft.Padding.symmetric(horizontal=10),
+                mouse_cursor=ft.MouseCursor.CLICK,
+            ),
             color=ft.Colors.WHITE,
             bgcolor=ft.Colors.BLUE_700
         )
@@ -4745,6 +4754,14 @@ def main(page: ft.Page):
     page.horizontal_alignment = "stretch"
     page.vertical_alignment = "start"
     page.padding = 0
+    if not bool(getattr(page, "web", False)):
+        try:
+            # Desktop builds otherwise open at Flet's small default window size.
+            page.window.min_width = 960
+            page.window.min_height = 640
+            page.window.maximized = True
+        except Exception as ex:
+            _log_ui(f"native window sizing failed: {ex}")
     zoom_state['idx'] = _resolve_startup_zoom_idx()
     _apply_runtime_branding()
 
@@ -4767,6 +4784,8 @@ def main(page: ft.Page):
         try:
             # Avoid rebuilding run-mode layout on resize; just rerender the current step.
             if page_mode.get('mode') == 'run':
+                # Refit the native shell to the new window size before rerendering.
+                _apply_zoom_to_root(update_page=True)
                 animation_controls["resize_epoch"] = int(animation_controls.get("resize_epoch", 0) or 0) + 1
                 _invalidate_sequence_render()
                 epoch = int(animation_controls["resize_epoch"])
@@ -4810,9 +4829,10 @@ def main(page: ft.Page):
             _log_ui(f"_on_window_event failed: {ex}")
 
     try:
-        page.on_resized = _on_resize
+        # Flet >= 0.80 names this event on_resize (on_resized is silently ignored).
+        page.on_resize = _on_resize
     except Exception as ex:
-        _log_ui(f"assign page.on_resized failed: {ex}")
+        _log_ui(f"assign page.on_resize failed: {ex}")
 
     try:
         page.on_disconnect = _on_page_disconnect

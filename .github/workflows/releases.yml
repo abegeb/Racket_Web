@@ -2,16 +2,21 @@ name: Publish releases and desktop downloads
 
 on:
   push:
-    tags: ['v3.5.0']
-    branches: [main]
-    paths: ['.github/workflows/releases.yml']
+    tags: ['v*']
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to (re)build, e.g. v3.5.1'
+        required: true
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
 concurrency:
-  group: desktop-release-${{ github.ref }}
+  group: desktop-release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -20,16 +25,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-      - name: Publish verified releases
+          ref: ${{ env.TAG }}
+      - name: Publish release for the tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v3.4.5 >/dev/null 2>&1; then
-            gh release create v3.4.5 --verify-tag --title 'RacketList 3.4.5 — historical web milestone' --notes-file releases/v3.4.5.md --latest=false
-          fi
-          if ! gh release view v3.5.0 >/dev/null 2>&1; then
-            gh release create v3.5.0 --verify-tag --title 'RacketList 3.5.0 — portfolio release' --notes-file releases/v3.5.0.md --latest
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            notes="releases/${TAG}.md"
+            if [ -f "$notes" ]; then
+              gh release create "$TAG" --verify-tag --title "RacketList ${TAG#v}" --notes-file "$notes" --latest
+            else
+              gh release create "$TAG" --verify-tag --title "RacketList ${TAG#v}" --generate-notes --latest
+            fi
           fi
 
   desktop:
@@ -44,15 +51,13 @@ jobs:
         include:
           - os: windows-latest
             platform: windows
-            asset: RacketList-v3.5.0-windows.zip
           - os: macos-latest
             platform: macos
-            asset: RacketList-v3.5.0-macos.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: v3.5.0
+          ref: ${{ env.TAG }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -71,11 +76,12 @@ jobs:
       - name: Archive Windows application directory
         if: runner.os == 'Windows'
         shell: pwsh
-        run: Compress-Archive -Path build/windows/* -DestinationPath '${{ matrix.asset }}'
+        run: Compress-Archive -Path build/windows/* -DestinationPath "RacketList-$env:TAG-windows.zip"
       - name: Archive macOS application bundle
         if: runner.os == 'macOS'
-        run: ditto -c -k --sequesterRsrc --keepParent build/macos '${{ matrix.asset }}'
+        run: ditto -c -k --sequesterRsrc --keepParent build/macos "RacketList-${TAG}-macos.zip"
       - name: Upload desktop download
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v3.5.0 '${{ matrix.asset }}' --clobber
+        run: gh release upload "$TAG" "RacketList-${TAG}-${{ matrix.platform }}.zip" --clobber
