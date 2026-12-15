@@ -52,7 +52,7 @@ ONECOMPILER_API_URL: str = _get_env_str(
 # direct requests to OneCompiler.
 ONECOMPILER_WEB_PROXY_URL: str = _get_env_str(
     "ONECOMPILER_WEB_PROXY_URL",
-    "https://racket-compiler.silvap.workers.dev",
+    "https://racket-compiler.abegeb07.workers.dev",
 )
 
 ONECOMPILER_STATIC_ID: str = _get_env_str(

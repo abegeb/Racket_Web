@@ -137,9 +137,9 @@ uv run build-web
 - Web routing behavior:
 	- Local origins (`localhost`, `127.*`) use `ONECOMPILER_API_URL` directly.
 	- Non-local/deployed origins use `ONECOMPILER_WEB_PROXY_URL` (default fallback when unset).
-- Current default web proxy endpoint in config: `https://racket-compiler.silvap.workers.dev`
+- Current default web proxy endpoint in config: `https://racket-compiler.abegeb07.workers.dev`
 - For static web builds (GitHub Pages), set a full URL with scheme:
-	- Example: `ONECOMPILER_WEB_PROXY_URL=https://racket-compiler.silvap.workers.dev`
+	- Example: `ONECOMPILER_WEB_PROXY_URL=https://racket-compiler.abegeb07.workers.dev`
 	- Reference worker implementation: `scripts/cloudflare-worker/onecompiler-proxy.js`
 	- Setup notes: `scripts/cloudflare-worker/README.md`
 - For local web runs, `ONECOMPILER_WEB_PROXY_URL` is optional because localhost origins use direct API routing.

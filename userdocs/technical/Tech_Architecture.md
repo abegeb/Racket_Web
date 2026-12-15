@@ -97,7 +97,7 @@ Pill templates vs instances:
 	- OneCompiler URL/timeout/id settings are resolved from environment at call time in `src/main.py` so local `.env` overrides apply after startup.
 	- Web target selection is host-aware via `select_onecompiler_web_target(...)`:
 		- Local origins (`localhost`, `127.*`) route directly to `ONECOMPILER_API_URL`.
-		- Non-local origins (for example deployed/static web) route to `ONECOMPILER_WEB_PROXY_URL` (with config default fallback currently set to `https://racket-compiler.silvap.workers.dev`).
+		- Non-local origins (for example deployed/static web) route to `ONECOMPILER_WEB_PROXY_URL` (with config default fallback currently set to `https://racket-compiler.abegeb07.workers.dev`).
 	- Payload mirrors OneCompiler exec API: language=racket, file main.rkt prefixed with `#lang racket/base`.
 	- UI shows a spinner row and disables the "Check Syntax" button during the call.
 	- Web errors include actionable guidance for route-specific `Failed to fetch` handling and HTTP 403 (Cloudflare/WAF or missing proxy/CORS setup).
@@ -119,7 +119,7 @@ Configuration:
 - Environment variables control runtime settings; see `.env.example` for suggested keys.
 	 - Note: Python itself does not auto-load `.env`; this app includes a minimal `.env` loader in `src/main.py` for local runs. `.env.example` is a template and is not read at runtime.
 	 - OneCompiler settings can be overridden via env vars: `ONECOMPILER_API_URL`, `ONECOMPILER_WEB_PROXY_URL`, `ONECOMPILER_STATIC_ID`, `ONECOMPILER_TIMEOUT_SEC`.
-	 - Current default web proxy endpoint in config: `https://racket-compiler.silvap.workers.dev`.
+	 - Current default web proxy endpoint in config: `https://racket-compiler.abegeb07.workers.dev`.
 	 - `LOG_ONECOMPILER` (0/1) toggles logging of OneCompiler responses.
 
 Related docs:

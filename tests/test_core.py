@@ -686,7 +686,7 @@ def test_env_truthy_variants():
 
 def test_select_onecompiler_web_target_localhost_prefers_api():
     api = "https://onecompiler.com/api/code/exec"
-    proxy = "https://racket-compiler.silvap.workers.dev"
+    proxy = "https://racket-compiler.abegeb07.workers.dev"
     assert select_onecompiler_web_target(api, proxy, "localhost") == api
     assert select_onecompiler_web_target(api, proxy, "127.0.0.1") == api
     assert select_onecompiler_web_target(api, proxy, "127.0.0.1:8550") == api
@@ -694,13 +694,13 @@ def test_select_onecompiler_web_target_localhost_prefers_api():
 
 def test_select_onecompiler_web_target_remote_prefers_proxy():
     api = "https://onecompiler.com/api/code/exec"
-    proxy = "https://racket-compiler.silvap.workers.dev"
-    assert select_onecompiler_web_target(api, proxy, "abegeb.github.io") == proxy
+    proxy = "https://racket-compiler.abegeb07.workers.dev"
+    assert select_onecompiler_web_target(api, proxy, "gebrekidan-berhe.github.io") == proxy
 
 
 def test_select_onecompiler_web_target_without_proxy_uses_api():
     api = "https://onecompiler.com/api/code/exec"
-    assert select_onecompiler_web_target(api, "", "abegeb.github.io") == api
+    assert select_onecompiler_web_target(api, "", "gebrekidan-berhe.github.io") == api
 
 
 def test_oc_p0_in_001_build_payload_contract_shape():

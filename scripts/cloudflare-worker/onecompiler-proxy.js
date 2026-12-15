@@ -1,145 +1,93 @@
-const DEFAULT_UPSTREAM_URL = "https://onecompiler.com/api/code/exec";
-
-function parseAllowedOrigins(csv) {
-  return String(csv || "")
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-}
-
-function resolveAllowOrigin(requestOrigin, allowedOrigins) {
-  if (!requestOrigin) {
-    return "*";
-  }
-
-  if (allowedOrigins.length === 0) {
-    return requestOrigin;
-  }
-
-  if (allowedOrigins.includes("*")) {
-    return "*";
-  }
-
-  return allowedOrigins.includes(requestOrigin) ? requestOrigin : null;
-}
-
-function applyCors(headers, allowOrigin) {
-  if (!allowOrigin) {
-    return;
-  }
-
-  headers.set("Access-Control-Allow-Origin", allowOrigin);
-  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Accept");
-  headers.set("Access-Control-Max-Age", "86400");
-
-  if (allowOrigin !== "*") {
-    headers.set("Vary", "Origin");
-  }
-}
-
-function jsonResponse(payload, status, allowOrigin) {
-  const headers = new Headers({
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
-  });
-  applyCors(headers, allowOrigin);
-  return new Response(JSON.stringify(payload), { status, headers });
-}
+const DEFAULT_ORIGIN = "https://gebrekidan-berhe.github.io";
+const UPSTREAM = "https://onecompiler.com/api/code/exec";
+const MAX_BYTES = 256 * 1024;
 
 export default {
   async fetch(request, env) {
-    const requestOrigin = request.headers.get("Origin");
-    const allowedOrigins = parseAllowedOrigins(env.ALLOWED_ORIGINS);
-    const allowOrigin = resolveAllowOrigin(requestOrigin, allowedOrigins);
+    const origin = request.headers.get("Origin");
+    const allowed = (env.ALLOWED_ORIGINS || DEFAULT_ORIGIN)
+      .split(",")
+      .map(value => value.trim());
+
+    if (!origin || !allowed.includes(origin)) {
+      return new Response("Origin not allowed", { status: 403 });
+    }
+
+    const headers = {
+      "Access-Control-Allow-Origin": origin,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Accept",
+      "Access-Control-Max-Age": "86400",
+      "Vary": "Origin",
+      "Cache-Control": "no-store",
+    };
+    const error = (status, message) => Response.json({ message }, { status, headers });
 
     if (request.method === "OPTIONS") {
-      if (requestOrigin && !allowOrigin) {
-        return new Response("Origin not allowed", { status: 403 });
-      }
-
-      const headers = new Headers();
-      applyCors(headers, allowOrigin || "*");
       return new Response(null, { status: 204, headers });
     }
-
-    if (request.method !== "POST") {
-      return jsonResponse(
-        {
-          isValid: false,
-          message: "Method not allowed. Use POST.",
-          simulatedEvaluation: null,
-          errorLineIndex: null,
-        },
-        405,
-        allowOrigin || "*"
-      );
+    if (request.method !== "POST") return error(405, "Use POST.");
+    const type = request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    if (type !== "application/json") return error(415, "Expected JSON.");
+    if (!request.body) return error(400, "Missing request body.");
+    if (Number(request.headers.get("Content-Length")) > MAX_BYTES) {
+      return error(413, "Request too large.");
     }
 
-    if (requestOrigin && !allowOrigin) {
-      return jsonResponse(
-        {
-          isValid: false,
-          message: "Origin not allowed.",
-          simulatedEvaluation: null,
-          errorLineIndex: null,
-        },
-        403,
-        null
-      );
-    }
-
-    const bodyText = await request.text();
+    // Bound the request even when the client omits Content-Length.
+    let payload;
     try {
-      JSON.parse(bodyText);
+      const reader = request.body.getReader();
+      const decoder = new TextDecoder();
+      let size = 0;
+      let text = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > MAX_BYTES) {
+          await reader.cancel();
+          return error(413, "Request too large.");
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      payload = JSON.parse(text + decoder.decode());
     } catch {
-      return jsonResponse(
-        {
-          isValid: false,
-          message: "Invalid JSON body.",
-          simulatedEvaluation: null,
-          errorLineIndex: null,
-        },
-        400,
-        allowOrigin || "*"
-      );
+      return error(400, "Invalid JSON.");
+    }
+    const files = payload?.properties?.files;
+    if (payload?.properties?.language !== "racket" ||
+        !Array.isArray(files) || files.length !== 1 ||
+        files[0]?.name !== "main.rkt" || typeof files[0].content !== "string" ||
+        typeof payload._id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(payload._id)) {
+      return error(400, "Expected a RacketList program.");
     }
 
-    const upstreamUrl = String(env.ONECOMPILER_UPSTREAM_URL || DEFAULT_UPSTREAM_URL).trim() || DEFAULT_UPSTREAM_URL;
-
-    let upstreamResponse;
+    // Forward only the fields used by Check Syntax and Run.
+    const body = JSON.stringify({
+      _id: payload._id, title: payload._id, type: "code", visibility: "public",
+      properties: {
+        language: "racket",
+        files: [{ name: "main.rkt", content: files[0].content }],
+        stdin: null,
+      },
+      user: { _id: null },
+    });
     try {
-      upstreamResponse = await fetch(upstreamUrl, {
+      const response = await fetch(env.ONECOMPILER_UPSTREAM_URL || UPSTREAM, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "*/*",
-        },
-        body: bodyText,
+        headers: { "Content-Type": "application/json", "Accept": "*/*" },
+        body,
       });
-    } catch (error) {
-      return jsonResponse(
-        {
-          isValid: false,
-          message: `Proxy upstream network error: ${String(error)}`,
-          simulatedEvaluation: null,
-          errorLineIndex: null,
+      return new Response(response.body, {
+        status: response.status,
+        headers: {
+          ...headers,
+          "Content-Type": response.headers.get("Content-Type") || "application/json",
         },
-        502,
-        allowOrigin || "*"
-      );
+      });
+    } catch {
+      return error(502, "Could not reach OneCompiler.");
     }
-
-    const upstreamBody = await upstreamResponse.text();
-    const headers = new Headers({
-      "Content-Type": upstreamResponse.headers.get("Content-Type") || "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    applyCors(headers, allowOrigin || "*");
-
-    return new Response(upstreamBody, {
-      status: upstreamResponse.status,
-      headers,
-    });
   },
 };

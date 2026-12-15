@@ -46,7 +46,7 @@ Engineering-focused troubleshooting for runtime and build issues.
 	- Local origins (`localhost`, `127.*`) route directly to `ONECOMPILER_API_URL`; verify direct API reachability and browser/network policy.
 	- Non-local/deployed origins route to `ONECOMPILER_WEB_PROXY_URL`; ensure the proxy endpoint is reachable and CORS/origin-allow rules include your exact site origin.
 	- Override `ONECOMPILER_WEB_PROXY_URL` if you use a different deployed proxy.
-	- Ensure proxy URL is absolute and includes scheme, for example `https://racket-compiler.silvap.workers.dev`.
+	- Ensure proxy URL is absolute and includes scheme, for example `https://racket-compiler.abegeb07.workers.dev`.
 - API errors (non-2xx): the status and body are surfaced in the Evaluation/Status pane.
 - Error line mapping: heuristic parsing of messages like `main.rkt:3:`; if mapping fails, highlight is not shown.
 

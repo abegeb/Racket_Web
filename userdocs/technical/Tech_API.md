@@ -20,7 +20,7 @@ Configuration:
 - Runtime source note:
   - `src/main.py` includes a minimal `.env` loader for local runs (`.env.example` is template-only and is not read at runtime).
   - OneCompiler settings are resolved at call time in `src/main.py` after `.env` loading, so local `.env` overrides are honored.
-  - Current default web proxy endpoint in config: `https://racket-compiler.silvap.workers.dev`.
+  - Current default web proxy endpoint in config: `https://racket-compiler.abegeb07.workers.dev`.
 
 Runtime transport:
 - Desktop/native runtime: uses stdlib `urllib` POST with headers `Content-Type`, `User-Agent`, and `Accept`.
